@@ -26,8 +26,10 @@ export function App() {
         if (cancelled) return;
         engine = new GameEngine(dict);
         setEngine(engine);
-        // Handy for debugging and automated playtests (dev builds only).
-        if (import.meta.env.DEV) (window as unknown as { __automous: GameEngine }).__automous = engine;
+        // Handy for debugging and automated playtests: dev builds, or ?debug.
+        if (import.meta.env.DEV || new URLSearchParams(location.search).has('debug')) {
+          (window as unknown as { __automous: GameEngine }).__automous = engine;
+        }
         getAudio();
         setReady(true);
       })

@@ -25,6 +25,7 @@ Open http://localhost:5173. Other scripts:
 | `npm run preview` | Serve the production build |
 | `npm test` | Run the unit tests (Vitest) |
 | `npm run typecheck` | TypeScript only |
+| `npm run smoke` | Browser smoke test of the production build (run `npm run build` first; needs `npx playwright install chromium` once) |
 | `npm run build:dictionary` | Rebuild the bundled word lists from SCOWL |
 
 The build is fully static (relative `base`), so `dist/` can be hosted anywhere.
@@ -147,6 +148,9 @@ Settings → Reset saved data clears everything except your settings.
 
 - `sprites.html` (served by `npm run dev` at `/sprites.html`) shows every
   procedural sprite and frame for quick art iteration. It is not part of the build.
-- In development, `window.__automous` exposes the game engine for debugging.
+- In development, or with `?debug` in the URL, `window.__automous` exposes the
+  game engine for debugging and automated playtests.
+- CI (GitHub Actions) runs the typecheck, unit tests, build and the smoke test on
+  every push.
 - `STATS=1 npx vitest run src/test/stats.test.ts` prints generator statistics
   (solution counts and timing per floor).
