@@ -26,8 +26,12 @@ export class Dictionary {
   /** Fair words grouped by length. */
   readonly fairByLength = new Map<number, FairWord[]>();
 
-  constructor(tier1: string[], tier2: string[], tier3: string[]) {
-    for (const w of tier3) this.tiers.set(w, 3);
+  /** False until the rare-word tier has been added (it loads in the background). */
+  complete: boolean;
+
+  constructor(tier1: string[], tier2: string[], tier3: string[] | null) {
+    this.complete = tier3 !== null;
+    for (const w of tier3 ?? []) this.tiers.set(w, 3);
     for (const w of tier2) this.tiers.set(w, 2);
     for (const w of tier1) this.tiers.set(w, 1);
     for (const [word, tier] of this.tiers) {
@@ -38,6 +42,12 @@ export class Dictionary {
       list.push(fw);
       this.fairByLength.set(word.length, list);
     }
+  }
+
+  /** Adds the rare-word tier. Never overrides a word already in a commoner tier. */
+  addRareWords(words: string[]): void {
+    for (const w of words) if (!this.tiers.has(w)) this.tiers.set(w, 3);
+    this.complete = true;
   }
 
   get size(): number {
@@ -83,19 +93,35 @@ export function parseWordList(text: string): string[] {
 
 let instance: Dictionary | null = null;
 let loading: Promise<Dictionary> | null = null;
+let loadingFull: Promise<Dictionary> | null = null;
 
-/** Loads the bundled word lists (code-split, no network API involved). */
+/**
+ * Loads the bundled word lists (code-split, no network API involved).
+ * Resolves as soon as the common tiers are ready, which is all challenge
+ * generation needs; the rare-word tier (the largest file) follows in the
+ * background. See `loadFullDictionary` to wait for everything.
+ */
 export function loadDictionary(): Promise<Dictionary> {
   if (instance) return Promise.resolve(instance);
-  loading ??= Promise.all([
-    import('./data/tier1.txt?raw'),
-    import('./data/tier2.txt?raw'),
-    import('./data/tier3.txt?raw'),
-  ]).then(([a, b, c]) => {
-    instance = new Dictionary(parseWordList(a.default), parseWordList(b.default), parseWordList(c.default));
+  loading ??= Promise.all([import('./data/tier1.txt?raw'), import('./data/tier2.txt?raw')]).then(([a, b]) => {
+    instance = new Dictionary(parseWordList(a.default), parseWordList(b.default), null);
+    void loadFullDictionary().catch(() => {
+      // Rare words are a bonus. Without them, judge answers on what we have
+      // rather than waiving every penalty for the rest of the session.
+      if (instance) instance.complete = true;
+    });
     return instance;
   });
   return loading;
+}
+
+/** Resolves once every tier, including rare words, has loaded. */
+export function loadFullDictionary(): Promise<Dictionary> {
+  loadingFull ??= Promise.all([loadDictionary(), import('./data/tier3.txt?raw')]).then(([dict, c]) => {
+    if (!dict.complete) dict.addRareWords(parseWordList(c.default));
+    return dict;
+  });
+  return loadingFull;
 }
 
 export function getDictionary(): Dictionary {

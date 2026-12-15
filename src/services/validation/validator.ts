@@ -37,6 +37,10 @@ export function validateAnswer(raw: string, constraints: readonly Constraint[], 
   if (tooShort) return { status: 'incomplete', word, message: describeFailure(tooShort) };
   if (word.length < 3) return { status: 'incomplete', word, message: 'Words need at least 3 letters' };
 
+  if (isPlainWord(word) && !dict.has(word) && !dict.complete) {
+    // The rare-word list is still arriving: don't punish a word we can't judge yet.
+    return { status: 'incomplete', word, message: 'Still unpacking the big dictionary, try again in a second' };
+  }
   if (!isPlainWord(word) || !dict.has(word)) {
     return { status: 'not_a_word', word, message: `“${word.toUpperCase()}” isn’t in our catalog` };
   }

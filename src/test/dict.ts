@@ -1,7 +1,7 @@
-import { loadDictionary, type Dictionary } from '../services/dictionary/dictionary';
+import { loadFullDictionary, type Dictionary } from '../services/dictionary/dictionary';
 
 let dict: Dictionary | null = null;
 export async function testDictionary(): Promise<Dictionary> {
-  dict ??= await loadDictionary();
+  dict ??= await loadFullDictionary();
   return dict;
 }

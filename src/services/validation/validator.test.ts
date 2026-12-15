@@ -81,3 +81,18 @@ describe('validateAnswer', () => {
     expect(liveStatus('ga', { type: 'pattern', pattern: '_r_a_' })).toBe('fail');
   });
 });
+
+describe('validator while the rare-word tier is still loading', () => {
+  it('gives a free retry for unknown words, then judges normally once loaded', async () => {
+    const { Dictionary } = await import('../dictionary/dictionary');
+    const dict = new Dictionary(['cat', 'dog'], ['bird'], null);
+    expect(dict.complete).toBe(false);
+    expect(validateAnswer('cat', [], dict).status).toBe('valid');
+    expect(validateAnswer('quokka', [], dict).status).toBe('incomplete');
+    dict.addRareWords(['quokka', 'cat']);
+    expect(dict.complete).toBe(true);
+    expect(validateAnswer('quokka', [], dict)).toMatchObject({ status: 'valid', tier: 3 });
+    expect(dict.tierOf('cat')).toBe(1); // rare list never demotes a common word
+    expect(validateAnswer('zzzq', [], dict).status).toBe('not_a_word');
+  });
+});
