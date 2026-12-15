@@ -108,6 +108,8 @@ async function dailyFlow(page) {
 
 async function timeTrialFlow(page) {
   await page.click('.mode-btn:has-text("Time Trial")');
+  await page.waitForSelector('.tutorial:has-text("burning fuse")');
+  await page.click('.tutorial button:has-text("Skip")');
   await waitPhase(page, 'PLAYING');
   await solveCurrent(page);
   await waitPhase(page, 'CHALLENGE_SUCCESS');

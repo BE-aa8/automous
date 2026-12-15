@@ -61,6 +61,8 @@ export interface SaveData {
   unlockedCars: CarColor[];
   tutorialSeen: boolean;
   daily: DailyRecords;
+  /** Modes whose first-time intro card has been shown. */
+  modesSeen: Partial<Record<ModeId, boolean>>;
   /** Earned library-card stamps: id -> date key earned. */
   stamps: Record<string, string>;
   settings: Settings;
@@ -108,6 +110,7 @@ export function defaultSave(): SaveData {
     unlockedCars: ['red'],
     tutorialSeen: false,
     daily: emptyDaily(),
+    modesSeen: {},
     stamps: {},
     settings: defaultSettings(),
   };
@@ -146,6 +149,7 @@ export function sanitizeSave(raw: unknown): SaveData {
       : ['red'],
     tutorialSeen: bool(o.tutorialSeen, false),
     daily: sanitizeDaily(o.daily),
+    modesSeen: sanitizeModesSeen(o.modesSeen),
     stamps: sanitizeStamps(o.stamps),
     settings: {
       sfxVolume: num(s.sfxVolume, d.settings.sfxVolume, 0, 1),
@@ -192,6 +196,15 @@ function sanitizeDaily(raw: unknown): DailyRecords {
     cleared: num(o.cleared, 0),
     results,
   };
+}
+
+function sanitizeModesSeen(raw: unknown): Partial<Record<ModeId, boolean>> {
+  const out: Partial<Record<ModeId, boolean>> = {};
+  if (!raw || typeof raw !== 'object') return out;
+  for (const m of ['library', 'endless', 'daily', 'timeTrial'] as const) {
+    if ((raw as Record<string, unknown>)[m] === true) out[m] = true;
+  }
+  return out;
 }
 
 function sanitizeStamps(raw: unknown): Record<string, string> {

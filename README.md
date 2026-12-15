@@ -77,6 +77,10 @@ tiles and an on-screen keyboard (configurable in Settings).
   The run ends when the fuse burns out. Tuning lives in
   `src/game/config/timeTrial.ts`.
 
+The first time a player opens Endless, Daily or Time Trial, a short intro card
+explains how that mode differs (the full tutorial is added for anyone who
+hasn't seen it yet). Each card is shown once and remembered in the save.
+
 ### Library-card stamps
 
 Seventeen stamps (achievements) are earned through play, such as a word with a

@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { useEngine, useGame, useGameEvent } from '../hooks/useGame';
+import { useEngine, useGame, useGameEvent, useSave } from '../hooks/useGame';
 import { floorDisplayName, themeForFloor } from '../game/config/floors';
 import { ITEM_INFO } from './items';
 import { PixelIcon } from './PixelIcon';
-import { getMode } from '../game/progression/modes';
+import { getMode, type ModeId } from '../game/progression/modes';
 
 const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"]), summary';
 
@@ -89,19 +89,68 @@ const TUTORIAL_PAGES = [
   },
 ];
 
+const MODE_INTROS: Partial<Record<ModeId, { title: string; body: React.ReactNode }>> = {
+  endless: {
+    title: 'Endless Stacks',
+    body: (
+      <>
+        <p>
+          No Head Librarian here: the shelves just keep going. Every floor is a little harder and the clock a little
+          shorter.
+        </p>
+        <p>You have the usual three hearts. How high can you climb before the engine gives out?</p>
+      </>
+    ),
+  },
+  daily: {
+    title: 'Daily Drive',
+    body: (
+      <>
+        <p>
+          <b>Fifteen shelves, the same for everyone today.</b> Three floors, then a finish line.
+        </p>
+        <p>
+          Only your <b>first run each day counts</b>, and it counts from the moment you start. Replays are practice. Play on
+          consecutive days to build a streak, and share your result grid when you're done.
+        </p>
+      </>
+    ),
+  },
+  timeTrial: {
+    title: 'Time Trial',
+    body: (
+      <>
+        <p>
+          One <b>burning fuse</b> for the whole run instead of a clock per shelf. Every correct word adds time to it, and
+          longer words add more.
+        </p>
+        <p>
+          No hearts: a word that breaks a rule burns 5 seconds, and so does <b>Skip</b> (<kbd>/</kbd>) if a shelf has you
+          stuck. When the fuse runs out, the run ends.
+        </p>
+      </>
+    ),
+  },
+};
+
 export function TutorialOverlay() {
   const engine = useEngine();
+  const mode = useGame((s) => s.run?.mode ?? 'library');
+  const knowsBasics = useSave().tutorialSeen;
   const [page, setPage] = useState(0);
-  const p = TUTORIAL_PAGES[page];
-  const last = page === TUTORIAL_PAGES.length - 1;
+  const intro = MODE_INTROS[mode];
+  // Other modes get their own card, plus the basics if this is the player's first game.
+  const pages = intro
+    ? [intro, ...(knowsBasics ? [] : mode === 'timeTrial' ? TUTORIAL_PAGES.slice(1, 2) : TUTORIAL_PAGES.slice(1))]
+    : TUTORIAL_PAGES;
+  const p = pages[Math.min(page, pages.length - 1)];
+  const last = page >= pages.length - 1;
   return (
     <Modal label="How to play" className="tutorial">
       <h2>{p.title}</h2>
       <div className="tutorial-body">{p.body}</div>
       <div className="tutorial-dots">
-        {TUTORIAL_PAGES.map((_, i) => (
-          <span key={i} className={i === page ? 'on' : ''} />
-        ))}
+        {pages.length > 1 && pages.map((_, i) => <span key={i} className={i === page ? 'on' : ''} />)}
       </div>
       <div className="modal-actions">
         <button className="btn ghost" onClick={() => engine.dismissTutorial()}>

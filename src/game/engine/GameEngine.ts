@@ -66,7 +66,12 @@ export class GameEngine {
 
   startRun(mode: ModeId, seed = randomSeed()): void {
     if (mode === 'daily') return this.startDaily();
-    this.dispatch({ type: 'START_RUN', mode, seed, showTutorial: !this.save.tutorialSeen && mode === 'library' });
+    this.dispatch({ type: 'START_RUN', mode, seed, showTutorial: this.needsIntro(mode) });
+  }
+
+  /** The Library Run tutorial, or a mode's one-card intro, until it's been seen. */
+  needsIntro(mode: ModeId): boolean {
+    return mode === 'library' ? !this.save.tutorialSeen : !this.save.modesSeen[mode];
   }
 
   /** Today's Daily Drive. Only the first attempt each day counts; it is
@@ -78,14 +83,17 @@ export class GameEngine {
       type: 'START_RUN',
       mode: 'daily',
       seed: dailySeed(today),
-      showTutorial: !this.save.tutorialSeen,
+      showTutorial: this.needsIntro('daily'),
       dailyKey: today,
       practice,
     });
   }
 
   dismissTutorial(): void {
-    if (!this.save.tutorialSeen) this.updateSave({ ...this.save, tutorialSeen: true });
+    const mode = this.state.run?.mode ?? 'library';
+    // Mode intros include the basics for new players, so either counts as the tutorial.
+    const next = { ...this.save, tutorialSeen: true, modesSeen: { ...this.save.modesSeen, [mode]: true } };
+    if (!this.save.tutorialSeen || !this.save.modesSeen[mode]) this.updateSave(next);
     this.dispatch({ type: 'DISMISS_TUTORIAL' });
   }
 
