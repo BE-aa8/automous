@@ -37,6 +37,7 @@ export class HeadLibrarian extends Phaser.GameObjects.Container {
     this.setVisible(true);
     this.setFace('stern');
     this.owl.y = 10;
+    this.owl.angle = 0;
     this.alpha = 0;
     this.scene.tweens.add({ targets: this, alpha: 1, duration: 400 });
     this.scene.tweens.add({ targets: this.owl, y: -30, duration: this.reducedMotion ? 0 : 1100, ease: 'Back.Out', delay: 300 });
@@ -77,6 +78,7 @@ export class HeadLibrarian extends Phaser.GameObjects.Container {
   }
 
   defeat() {
+    if (!this.visible) return;
     this.setFace('defeated');
     if (!this.reducedMotion) this.scene.tweens.add({ targets: this.owl, angle: -8, y: -24, duration: 600, ease: 'Bounce.Out' });
   }

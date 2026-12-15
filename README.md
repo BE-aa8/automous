@@ -63,8 +63,13 @@ tiles and an on-screen keyboard (configurable in Settings).
 
 - **Library Run**: 5 floors × 5 challenges, then a three-stage boss.
 - **Endless Stacks**: floors keep coming and keep getting harder.
-- Daily Drive and Time Trial are listed as coming soon; the mode registry, seeded
-  RNG and save format are already in place for them.
+- **Daily Drive**: three floors (15 challenges), seeded from the local date so
+  everyone gets the same shelves that day. Difficulty starts one floor higher than
+  Library Run. Only the first attempt each day is scored, and it is marked as
+  started the moment it begins, so reloading can't be used to retry; later runs are
+  practice. Consecutive days build a streak, and Share copies a spoiler-free grid
+  (🟩 first try, 🟨 solved with a bump or hint, 🟥 missed).
+- Time Trial is listed as coming soon.
 
 ## Architecture
 

@@ -1,4 +1,6 @@
 import type { ModeId } from '../../game/progression/modes';
+import type { TrailMark } from '../../types/game';
+import { daysBetween } from '../../utils/daily';
 
 /** Everything persisted in localStorage. Versioned so it can be migrated. */
 export interface ModeRecords {
@@ -20,6 +22,32 @@ export interface Settings {
   carColor: CarColor;
 }
 
+/** One day's official Daily Drive result. The trail is a compact string:
+ * one character per challenge (c = clean, s = solved, m = missed), with
+ * '|' between floors. */
+export interface DailyResult {
+  score: number;
+  cleared: boolean;
+  words: number;
+  trail: string;
+  hearts: number;
+}
+
+export interface DailyRecords {
+  /** Date key of the last official attempt that was started. */
+  lastStarted: string;
+  /** Date key of the last official attempt that finished. */
+  lastPlayed: string;
+  streak: number;
+  bestStreak: number;
+  played: number;
+  cleared: number;
+  /** Recent results by date key (most recent ~60 kept). */
+  results: Record<string, DailyResult>;
+}
+
+export const DAILY_HISTORY_LIMIT = 60;
+
 export interface SaveData {
   version: 1;
   records: Record<ModeId, ModeRecords>;
@@ -31,12 +59,22 @@ export interface SaveData {
   gamesWon: number;
   unlockedCars: CarColor[];
   tutorialSeen: boolean;
+  daily: DailyRecords;
   settings: Settings;
 }
 
 export const STORAGE_KEY = 'automous.save.v1';
 
 const emptyRecords = (): ModeRecords => ({ bestScore: 0, highestFloor: 0, gamesPlayed: 0 });
+export const emptyDaily = (): DailyRecords => ({
+  lastStarted: '',
+  lastPlayed: '',
+  streak: 0,
+  bestStreak: 0,
+  played: 0,
+  cleared: 0,
+  results: {},
+});
 
 export function defaultSettings(): Settings {
   const prefersReduced =
@@ -57,7 +95,7 @@ export function defaultSettings(): Settings {
 export function defaultSave(): SaveData {
   return {
     version: 1,
-    records: { library: emptyRecords(), endless: emptyRecords() },
+    records: { library: emptyRecords(), endless: emptyRecords(), daily: emptyRecords() },
     totalWords: 0,
     longestWord: '',
     bestWord: null,
@@ -66,6 +104,7 @@ export function defaultSave(): SaveData {
     gamesWon: 0,
     unlockedCars: ['red'],
     tutorialSeen: false,
+    daily: emptyDaily(),
     settings: defaultSettings(),
   };
 }
@@ -91,7 +130,7 @@ export function sanitizeSave(raw: unknown): SaveData {
   const bw = o.bestWord as Record<string, unknown> | null | undefined;
   return {
     version: 1,
-    records: { library: rec('library'), endless: rec('endless') },
+    records: { library: rec('library'), endless: rec('endless'), daily: rec('daily') },
     totalWords: num(o.totalWords, 0),
     longestWord: str(o.longestWord, ''),
     bestWord: bw && typeof bw.word === 'string' ? { word: bw.word, points: num(bw.points, 0) } : null,
@@ -102,6 +141,7 @@ export function sanitizeSave(raw: unknown): SaveData {
       ? [...new Set(['red', ...o.unlockedCars.filter((c): c is CarColor => CARS.includes(c as CarColor))])] as CarColor[]
       : ['red'],
     tutorialSeen: bool(o.tutorialSeen, false),
+    daily: sanitizeDaily(o.daily),
     settings: {
       sfxVolume: num(s.sfxVolume, d.settings.sfxVolume, 0, 1),
       musicVolume: num(s.musicVolume, d.settings.musicVolume, 0, 1),
@@ -114,6 +154,51 @@ export function sanitizeSave(raw: unknown): SaveData {
       carColor: CARS.includes(s.carColor as CarColor) ? (s.carColor as CarColor) : 'red',
     },
   };
+}
+
+const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/;
+const TRAIL = /^[csm|]{0,64}$/;
+
+function sanitizeDaily(raw: unknown): DailyRecords {
+  const d = emptyDaily();
+  if (!raw || typeof raw !== 'object') return d;
+  const o = raw as Record<string, unknown>;
+  const key = (v: unknown) => (typeof v === 'string' && DATE_KEY.test(v) ? v : '');
+  const results: Record<string, DailyResult> = {};
+  const rawResults = (o.results ?? {}) as Record<string, Record<string, unknown> | undefined>;
+  if (rawResults && typeof rawResults === 'object') {
+    for (const [k, v] of Object.entries(rawResults)) {
+      if (!DATE_KEY.test(k) || !v || typeof v !== 'object') continue;
+      results[k] = {
+        score: num(v.score, 0),
+        cleared: bool(v.cleared, false),
+        words: num(v.words, 0),
+        trail: typeof v.trail === 'string' && TRAIL.test(v.trail) ? v.trail : '',
+        hearts: num(v.hearts, 0, 0, 9),
+      };
+    }
+  }
+  return {
+    lastStarted: key(o.lastStarted),
+    lastPlayed: key(o.lastPlayed),
+    streak: num(o.streak, 0),
+    bestStreak: num(o.bestStreak, 0),
+    played: num(o.played, 0),
+    cleared: num(o.cleared, 0),
+    results,
+  };
+}
+
+const MARK_CHAR: Record<TrailMark, string> = { clean: 'c', solved: 's', missed: 'm' };
+
+/** Compact trail string: one char per challenge, '|' between floors. */
+export function encodeTrail(trail: { floor: number; mark: TrailMark }[]): string {
+  let out = '';
+  trail.forEach((t, i) => {
+    if (i > 0 && trail[i - 1].floor !== t.floor) out += '|';
+    out += MARK_CHAR[t.mark];
+  });
+  return out;
 }
 
 export interface StorageLike {
@@ -160,6 +245,11 @@ export function clearSave(storage: StorageLike | null = defaultStorage()): void 
 
 export interface RunSummary {
   mode: ModeId;
+  /** Practice runs update lifetime totals but never mode records or the daily streak. */
+  practice?: boolean;
+  dailyKey?: string | null;
+  trail?: { floor: number; mark: TrailMark }[];
+  hearts?: number;
   score: number;
   highestFloor: number;
   words: { word: string; points: number }[];
@@ -173,6 +263,7 @@ export const RECORD_LABELS = {
   longestWord: 'Longest word',
   bestWord: 'Best word',
   bestCombo: 'Best combo',
+  dailyStreak: 'Daily streak',
 } as const;
 export type RecordKey = keyof typeof RECORD_LABELS;
 
@@ -194,18 +285,23 @@ export const CAR_UNLOCKS: readonly CarUnlock[] = [
 export function recordRun(save: SaveData, run: RunSummary): { save: SaveData; newRecords: RecordKey[]; unlocked: CarColor[] } {
   const next: SaveData = structuredClone(save);
   const newRecords: RecordKey[] = [];
-  const rec = next.records[run.mode];
-  rec.gamesPlayed += 1;
-  if (run.score > rec.bestScore && run.score > 0) {
-    rec.bestScore = run.score;
-    newRecords.push('bestScore');
-  }
-  if (run.highestFloor > rec.highestFloor) {
-    if (rec.highestFloor > 0) newRecords.push('highestFloor');
-    rec.highestFloor = run.highestFloor;
+  // A day's Daily Drive is only ever scored once, whatever the caller says.
+  const repeatDaily = run.mode === 'daily' && !!run.dailyKey && !!next.daily.results[run.dailyKey];
+  if (!run.practice && !repeatDaily) {
+    const rec = next.records[run.mode];
+    rec.gamesPlayed += 1;
+    if (run.score > rec.bestScore && run.score > 0) {
+      rec.bestScore = run.score;
+      newRecords.push('bestScore');
+    }
+    if (run.highestFloor > rec.highestFloor) {
+      if (rec.highestFloor > 0) newRecords.push('highestFloor');
+      rec.highestFloor = run.highestFloor;
+    }
+    if (run.mode === 'daily' && run.dailyKey && recordDaily(next.daily, run)) newRecords.push('dailyStreak');
   }
   next.gamesPlayed += 1;
-  if (run.victory) next.gamesWon += 1;
+  if (run.victory && run.mode === 'library') next.gamesWon += 1;
   next.totalWords += run.words.length;
   for (const w of run.words) {
     if (w.word.length > next.longestWord.length) {
@@ -230,6 +326,45 @@ export function recordRun(save: SaveData, run: RunSummary): { save: SaveData; ne
   };
   if (run.highestFloor >= 3) unlock('mint');
   if (run.mode === 'endless' && run.highestFloor >= 7) unlock('midnight');
-  if (run.victory) unlock('gold');
+  if (run.victory && run.mode === 'library') unlock('gold');
   return { save: next, newRecords, unlocked };
+}
+
+/** Folds an official daily result into the daily records. Returns true when
+ * the streak beat the previous best. Mutates `daily`. */
+function recordDaily(daily: DailyRecords, run: RunSummary): boolean {
+  const key = run.dailyKey!;
+  daily.results[key] = {
+    score: run.score,
+    cleared: run.victory,
+    words: run.words.length,
+    trail: encodeTrail(run.trail ?? []),
+    hearts: run.hearts ?? 0,
+  };
+  // Keep only the most recent results.
+  const keys = Object.keys(daily.results).sort();
+  for (const k of keys.slice(0, Math.max(0, keys.length - DAILY_HISTORY_LIMIT))) delete daily.results[k];
+
+  daily.streak = daily.lastPlayed && daysBetween(daily.lastPlayed, key) === 1 ? daily.streak + 1 : 1;
+  daily.lastPlayed = key;
+  daily.played += 1;
+  if (run.victory) daily.cleared += 1;
+  const beat = daily.streak > daily.bestStreak && daily.bestStreak > 0;
+  daily.bestStreak = Math.max(daily.bestStreak, daily.streak);
+  return beat;
+}
+
+/** The current streak as the player would see it today: a streak only
+ * survives if yesterday (or today) was played. */
+export function liveDailyStreak(daily: DailyRecords, today: string): number {
+  if (!daily.lastPlayed) return 0;
+  const gap = daysBetween(daily.lastPlayed, today);
+  return gap <= 1 ? daily.streak : 0;
+}
+
+/** Today's official status for the daily. */
+export function dailyStatus(daily: DailyRecords, today: string): 'fresh' | 'done' | 'abandoned' {
+  if (daily.results[today]) return 'done';
+  if (daily.lastStarted === today) return 'abandoned';
+  return 'fresh';
 }

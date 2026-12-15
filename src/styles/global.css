@@ -355,6 +355,89 @@ h2 {
   align-items: center;
   gap: 4px;
 }
+.mode-btn.daily {
+  grid-column: 1 / -1;
+  background: linear-gradient(180deg, #d9ecd2, #b5d3a8);
+}
+.mode-btn.daily.done {
+  cursor: default;
+  gap: 6px;
+}
+.mode-btn.daily.done:hover {
+  transform: none;
+}
+.daily-number {
+  font-size: 0.95rem;
+  color: var(--ink-soft);
+}
+.daily-head,
+.daily-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.daily-actions {
+  display: inline-flex;
+  gap: 6px;
+}
+.daily-streak {
+  font-family: var(--pixel);
+  font-size: 0.85rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #8a3b16;
+}
+.daily-result {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.daily-score {
+  font-family: var(--pixel);
+  font-size: 1.6rem;
+  line-height: 1;
+}
+.trail-grid {
+  display: inline-grid;
+  gap: 3px;
+}
+.trail-row {
+  display: flex;
+  gap: 3px;
+}
+.trail-cell {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--ink);
+  background: var(--parchment-d);
+}
+.trail-grid.large .trail-cell {
+  width: 22px;
+  height: 22px;
+}
+.trail-cell.c {
+  background: var(--green-l);
+}
+.trail-cell.s {
+  background: var(--gold);
+}
+.trail-cell.m {
+  background: var(--red-l);
+}
+.daily-summary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  justify-content: center;
+  margin: 4px 0 8px;
+  text-align: left;
+}
+.daily-summary .muted {
+  max-width: 260px;
+}
 .coming-soon {
   text-align: center;
   font-size: 0.8rem;
@@ -1444,7 +1527,31 @@ h2 {
     display: none;
   }
   .mode-buttons {
-    grid-template-columns: 1fr;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .mode-buttons .mode-btn:not(.daily) .mode-tag {
+    display: none;
+  }
+  .mode-name {
+    font-size: 1.1rem;
+  }
+  .stats-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .stats-grid dd {
+    font-size: 0.95rem;
+    overflow-wrap: anywhere;
+  }
+  .stats-grid .wide {
+    grid-column: 1 / -1;
+  }
+  .stats-grid dt {
+    flex-wrap: wrap;
+  }
+  .daily-summary {
+    flex-direction: column;
+    text-align: center;
   }
   .puzzle-sub {
     display: none;

@@ -2,8 +2,10 @@ import type { Dictionary } from '../../services/dictionary/dictionary';
 import type { GameState } from '../../types/game';
 import { initialGameState, isActivePhase, step, type Action, type Effect } from '../progression/gameMachine';
 import type { ModeId } from '../progression/modes';
+import { dailySeed, dateKey } from '../../utils/daily';
 import {
   clearSave,
+  dailyStatus,
   defaultSave,
   loadSave,
   recordRun,
@@ -61,7 +63,23 @@ export class GameEngine {
   };
 
   startRun(mode: ModeId, seed = randomSeed()): void {
+    if (mode === 'daily') return this.startDaily();
     this.dispatch({ type: 'START_RUN', mode, seed, showTutorial: !this.save.tutorialSeen && mode === 'library' });
+  }
+
+  /** Today's Daily Drive. Only the first attempt each day counts; it is
+   * marked as started immediately so a reload can't be used to retry. */
+  startDaily(today = dateKey()): void {
+    const practice = dailyStatus(this.save.daily, today) !== 'fresh';
+    if (!practice) this.updateSave({ ...this.save, daily: { ...this.save.daily, lastStarted: today } });
+    this.dispatch({
+      type: 'START_RUN',
+      mode: 'daily',
+      seed: dailySeed(today),
+      showTutorial: !this.save.tutorialSeen,
+      dailyKey: today,
+      practice,
+    });
   }
 
   dismissTutorial(): void {
@@ -127,6 +145,10 @@ export class GameEngine {
       words: run.stats.words,
       bestCombo: run.stats.bestCombo,
       victory,
+      practice: run.practice,
+      dailyKey: run.dailyKey,
+      trail: run.stats.trail,
+      hearts: run.hearts,
     });
     this.lastUnlocks = unlocked;
     this.updateSave(save);

@@ -5,6 +5,7 @@ import { CAR_UNLOCKS } from '../services/storage/storage';
 import { CAR_COLORS } from '../game/art/characters';
 import { PixelIcon } from './PixelIcon';
 import { Modal } from './Overlays';
+import { DailyCard } from './DailyCard';
 
 export function MainMenu({ onSettings, onPlay }: { onSettings: () => void; onPlay: (mode: ModeId) => void }) {
   const engine = useEngine();
@@ -27,7 +28,7 @@ export function MainMenu({ onSettings, onPlay }: { onSettings: () => void; onPla
       <div className="menu-stage" ref={stageRef} />
       <div className="menu-card book">
         <div className="mode-buttons">
-          {MODES.filter((m) => m.available).map((m) => {
+          {MODES.filter((m) => m.available && m.id !== 'daily').map((m) => {
             const rec = m.available ? save.records[m.id as ModeId] : null;
             return (
               <button
@@ -47,6 +48,7 @@ export function MainMenu({ onSettings, onPlay }: { onSettings: () => void; onPla
               </button>
             );
           })}
+          <DailyCard onPlay={() => onPlay('daily')} />
         </div>
         <div className="coming-soon">
           Coming soon: {MODES.filter((m) => !m.available).map((m) => m.name).join(' · ')}
@@ -114,6 +116,16 @@ export function MainMenu({ onSettings, onPlay }: { onSettings: () => void; onPla
                 {save.records.endless.bestScore.toLocaleString()}
                 {save.records.endless.highestFloor ? ` (floor ${save.records.endless.highestFloor})` : ''}
               </dd>
+            </div>
+            <div>
+              <dt>Daily Drives</dt>
+              <dd>
+                {save.daily.played} played · {save.daily.cleared} finished
+              </dd>
+            </div>
+            <div>
+              <dt>Best daily streak</dt>
+              <dd>{save.daily.bestStreak} days</dd>
             </div>
             <div>
               <dt>Games played</dt>

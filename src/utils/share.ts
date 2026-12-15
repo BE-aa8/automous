@@ -1,8 +1,45 @@
-import type { RunState } from '../types/game';
+import type { RunState, TrailMark } from '../types/game';
 import { getMode } from '../game/progression/modes';
+import { dailyNumber } from './daily';
+import { encodeTrail, type DailyResult } from '../services/storage/storage';
+
+const MARK_EMOJI: Record<string, string> = { c: '🟩', s: '🟨', m: '🟥' };
+export const TRAIL_LEGEND: Record<TrailMark, string> = {
+  clean: 'First try, no hints',
+  solved: 'Solved after a bump or hint',
+  missed: 'Missed',
+};
+
+/** Emoji rows, one per floor: 🟩 clean, 🟨 solved with help, 🟥 missed. */
+export function trailEmoji(trail: string): string {
+  return trail
+    .split('|')
+    .filter(Boolean)
+    .map((row) => [...row].map((c) => MARK_EMOJI[c] ?? '').join(''))
+    .join('\n');
+}
+
+/** Spoiler-free Daily Drive card: puzzle number, grid and score. No words. */
+export function buildDailyShareText(key: string, result: Pick<DailyResult, 'score' | 'cleared' | 'trail' | 'hearts'>, streak = 0): string {
+  const lines = [
+    `AUTOMOUS Daily Drive #${dailyNumber(key)} 🐭🚗`,
+    trailEmoji(result.trail),
+    `${result.cleared ? '🏁 Finished' : '💨 Stalled'} · ${result.score.toLocaleString()} pts · ${'❤'.repeat(result.hearts)}${'♡'.repeat(Math.max(0, 3 - result.hearts))}`,
+  ];
+  if (streak > 1) lines.push(`🔥 ${streak}-day streak`);
+  return lines.join('\n');
+}
 
 /** A short, spoiler-free score summary for sharing. */
-export function buildShareText(run: RunState, victory: boolean): string {
+export function buildShareText(run: RunState, victory: boolean, streak = 0): string {
+  if (run.mode === 'daily' && run.dailyKey) {
+    const text = buildDailyShareText(
+      run.dailyKey,
+      { score: run.score, cleared: victory, trail: encodeTrail(run.stats.trail), hearts: run.hearts },
+      run.practice ? 0 : streak,
+    );
+    return run.practice ? `${text}\n(practice replay)` : text;
+  }
   const mode = getMode(run.mode);
   const hearts = '❤'.repeat(run.hearts) + '♡'.repeat(Math.max(0, run.maxHearts - run.hearts));
   const outcome = victory
@@ -26,9 +63,32 @@ export async function shareText(text: string): Promise<'shared' | 'copied' | 'fa
       await navigator.share({ text });
       return 'shared';
     }
+  } catch (e) {
+    // The player closed the share sheet: don't fall through to the clipboard.
+    if (e instanceof DOMException && e.name === 'AbortError') return 'failed';
+  }
+  try {
     await navigator.clipboard.writeText(text);
     return 'copied';
   } catch {
-    return 'failed';
+    return copyWithTextarea(text) ? 'copied' : 'failed';
+  }
+}
+
+/** Last-resort copy for browsers or frames without the async clipboard API. */
+function copyWithTextarea(text: string): boolean {
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    return ok;
+  } catch {
+    return false;
   }
 }

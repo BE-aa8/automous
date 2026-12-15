@@ -1,5 +1,5 @@
-export type ModeId = 'library' | 'endless';
-export type FutureModeId = 'daily' | 'timeTrial' | 'survival' | 'multiplayer';
+export type ModeId = 'library' | 'endless' | 'daily';
+export type FutureModeId = 'timeTrial' | 'survival' | 'multiplayer';
 
 export interface ModeDefinition {
   id: ModeId | FutureModeId;
@@ -9,8 +9,10 @@ export interface ModeDefinition {
   /** Number of floors before the boss, or null for endless. */
   floors: number | null;
   hasBoss: boolean;
-  /** Future modes such as Daily Drive derive a deterministic seed here. */
-  seedFor?: (date: Date) => number;
+  /** Added to the floor number when picking difficulty, so short modes skip the warm-up. */
+  difficultyOffset: number;
+  /** Bonus for reaching the end of a finite mode that has no boss. */
+  finishBonus: number;
 }
 
 export const MODES: readonly ModeDefinition[] = [
@@ -21,6 +23,8 @@ export const MODES: readonly ModeDefinition[] = [
     available: true,
     floors: 5,
     hasBoss: true,
+    difficultyOffset: 0,
+    finishBonus: 0,
   },
   {
     id: 'endless',
@@ -29,10 +33,23 @@ export const MODES: readonly ModeDefinition[] = [
     available: true,
     floors: null,
     hasBoss: false,
+    difficultyOffset: 0,
+    finishBonus: 0,
   },
-  { id: 'daily', name: 'Daily Drive', tagline: 'Same shelves for everyone, every day.', available: false, floors: 3, hasBoss: false },
-  { id: 'timeTrial', name: 'Time Trial', tagline: 'One long fuse. Spell fast.', available: false, floors: null, hasBoss: false },
+  {
+    id: 'daily',
+    name: 'Daily Drive',
+    tagline: 'Fifteen shelves, the same for everyone today.',
+    available: true,
+    floors: 3,
+    hasBoss: false,
+    difficultyOffset: 1,
+    finishBonus: 250,
+  },
+  { id: 'timeTrial', name: 'Time Trial', tagline: 'One long fuse. Spell fast.', available: false, floors: null, hasBoss: false, difficultyOffset: 0, finishBonus: 0 },
 ];
+
+export const isModeId = (id: string): id is ModeId => id === 'library' || id === 'endless' || id === 'daily';
 
 export function getMode(id: ModeId): ModeDefinition {
   return MODES.find((m) => m.id === id)!;

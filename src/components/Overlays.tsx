@@ -115,6 +115,7 @@ export function FloorCompleteOverlay() {
   if (!summary) return null;
   const def = getMode(mode);
   const toBoss = def.hasBoss && def.floors !== null && summary.floor >= def.floors;
+  const toFinish = !def.hasBoss && def.floors !== null && summary.floor >= def.floors;
   const next = summary.floor + 1;
   return (
     <Modal label="Floor complete" className="floor-complete">
@@ -146,7 +147,11 @@ export function FloorCompleteOverlay() {
         {summary.mistakes > 0 && <span className="muted">{summary.mistakes} bump{summary.mistakes > 1 ? 's' : ''} on this floor</span>}
       </div>
       <button className="btn primary wide" autoFocus onClick={() => engine.dispatch({ type: 'CONTINUE_FLOOR' })}>
-        {toBoss ? 'Approach the Head Librarian…' : `Drive up to Floor ${next}: ${themeForFloor(next).name}`}
+        {toBoss
+          ? 'Approach the Head Librarian…'
+          : toFinish
+            ? `Cross the finish line (+${def.finishBonus})`
+            : `Drive up to Floor ${next}: ${themeForFloor(next).name}`}
       </button>
     </Modal>
   );

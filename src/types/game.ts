@@ -46,6 +46,14 @@ export interface FloorSummary {
   healed: boolean;
 }
 
+/** How each challenge went, for the spoiler-free share grid. */
+export type TrailMark = 'clean' | 'solved' | 'missed';
+export interface TrailEntry {
+  floor: number;
+  boss: boolean;
+  mark: TrailMark;
+}
+
 export interface RunStats {
   words: SolvedWord[];
   bestWord: SolvedWord | null;
@@ -54,11 +62,16 @@ export interface RunStats {
   challengesFailed: number;
   highestFloor: number;
   reachedBoss: boolean;
+  trail: TrailEntry[];
 }
 
 export interface RunState {
   mode: ModeId;
   seed: number;
+  /** Daily Drive date (YYYY-MM-DD), or null for other modes. */
+  dailyKey: string | null;
+  /** A replay that doesn't count towards records (e.g. a second daily attempt). */
+  practice: boolean;
   rngState: number;
   floor: number;
   /** 1..5 within the current floor. */

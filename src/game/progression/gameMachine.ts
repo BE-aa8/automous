@@ -1,5 +1,5 @@
 import type { Dictionary } from '../../services/dictionary/dictionary';
-import type { ChallengeResult, FeedbackTone, FloorSummary, GameState, ItemId, Phase, RunState } from '../../types/game';
+import type { ChallengeResult, FeedbackTone, FloorSummary, GameState, ItemId, Phase, RunState, TrailMark } from '../../types/game';
 import { ITEM_IDS } from '../../types/game';
 import type { Challenge } from '../../types/challenge';
 import { createRng, type Rng } from '../../utils/rng';
@@ -16,7 +16,14 @@ import { getMode, type ModeId } from './modes';
 /* ------------------------------------------------------------------------ */
 
 export type Action =
-  | { type: 'START_RUN'; mode: ModeId; seed: number; showTutorial: boolean }
+  | {
+      type: 'START_RUN';
+      mode: ModeId;
+      seed: number;
+      showTutorial: boolean;
+      dailyKey?: string | null;
+      practice?: boolean;
+    }
   | { type: 'DISMISS_TUTORIAL' }
   | { type: 'TICK'; dtMs: number }
   | { type: 'TYPE_LETTER'; letter: string }
@@ -129,7 +136,7 @@ function reduce(
 
   switch (action.type) {
     case 'START_RUN': {
-      const newRun = createRun(action.mode, action.seed);
+      const newRun = createRun(action.mode, action.seed, { dailyKey: action.dailyKey ?? null, practice: action.practice ?? false });
       startChallenge(newRun, ctx);
       emit({ name: 'runStart' });
       emit({ name: 'floorEnter', floor: 1 });
@@ -256,6 +263,14 @@ function reduce(
     case 'CONTINUE_FLOOR': {
       if (phase !== 'FLOOR_TRANSITION') return state;
       const mode = getMode(r.mode);
+      if (!mode.hasBoss && mode.floors !== null && r.floor >= mode.floors) {
+        // Finish line for short modes such as Daily Drive.
+        r.floorSummary = null;
+        r.score += mode.finishBonus;
+        emit({ name: 'victory' });
+        fx.push({ type: 'runEnded', victory: true, quit: false });
+        return { ...state, phase: 'VICTORY', run: r };
+      }
       if (mode.hasBoss && mode.floors !== null && r.floor >= mode.floors) {
         r.inBoss = true;
         r.stats = { ...r.stats, reachedBoss: true };
@@ -288,10 +303,16 @@ function reduce(
 /* Helpers                                                                   */
 /* ------------------------------------------------------------------------ */
 
-export function createRun(mode: ModeId, seed: number): RunState {
+export function createRun(
+  mode: ModeId,
+  seed: number,
+  opts: { dailyKey?: string | null; practice?: boolean } = {},
+): RunState {
   return {
     mode,
     seed,
+    dailyKey: opts.dailyKey ?? null,
+    practice: opts.practice ?? false,
     rngState: seed,
     floor: 1,
     challengeNumber: 1,
@@ -318,7 +339,7 @@ export function createRun(mode: ModeId, seed: number): RunState {
     feedback: null,
     floorStats: { points: 0, words: [], mistakes: 0 },
     floorSummary: null,
-    stats: { words: [], bestWord: null, longestWord: '', bestCombo: 0, challengesFailed: 0, highestFloor: 1, reachedBoss: false },
+    stats: { words: [], bestWord: null, longestWord: '', bestCombo: 0, challengesFailed: 0, highestFloor: 1, reachedBoss: false, trail: [] },
     usedKeys: [],
     usedSeeds: [],
     newRecords: [],
@@ -359,7 +380,7 @@ function startChallenge(r: RunState, ctx: MachineContext): void {
   } else {
     challenge = generateChallenge({
       floor: r.floor,
-      difficulty: getFloorDifficulty(r.floor),
+      difficulty: getFloorDifficulty(r.floor + getMode(r.mode).difficultyOffset),
       previousKind: r.challenge?.kind,
       rng,
       dict: ctx.dict,
@@ -400,7 +421,12 @@ function breakCombo(r: RunState, emit: (e: GameEvent) => void) {
   r.streak = 0;
 }
 
+function addTrail(r: RunState, mark: TrailMark) {
+  r.stats = { ...r.stats, trail: [...r.stats.trail, { floor: r.floor, boss: r.inBoss, mark }] };
+}
+
 function handleTimeout(state: GameState, r: RunState, fx: Effect[], emit: (e: GameEvent) => void): GameState {
+  addTrail(r, 'missed');
   const shielded = loseHeart(r, emit);
   breakCombo(r, emit);
   r.floorStats = { ...r.floorStats, mistakes: r.floorStats.mistakes + 1 };
@@ -450,6 +476,7 @@ function handleSubmit(
       r.floorStats = { ...r.floorStats, mistakes: r.floorStats.mistakes + 1 };
       emit({ name: 'mistake' });
       if (r.hearts === 0) {
+        addTrail(r, 'missed');
         r.lastResult = {
           kind: 'failure',
           reason: 'out_of_hearts',
@@ -487,6 +514,7 @@ function handleSuccess(state: GameState, r: RunState, word: string, fx: Effect[]
   }
   r.nitroArmed = false;
   r.score += breakdown.total;
+  addTrail(r, r.wrongAttempts === 0 && r.invalidAttempts === 0 && r.hintLevel === 0 ? 'clean' : 'solved');
 
   const solved = { word, points: breakdown.total, floor: r.floor };
   const stats = { ...r.stats };

@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useEngine, useGame, useSave, useStageRect } from '../hooks/useGame';
-import { CAR_UNLOCKS, type RecordKey } from '../services/storage/storage';
+import { CAR_UNLOCKS, liveDailyStreak, type RecordKey } from '../services/storage/storage';
+import { dailyNumber } from '../utils/daily';
+import { TrailGrid } from './TrailGrid';
 import { buildShareText, shareText } from '../utils/share';
 import { floorDisplayName } from '../game/config/floors';
 import { PixelIcon } from './PixelIcon';
@@ -18,10 +20,27 @@ export function ResultsScreen({ victory, onRetry }: { victory: boolean; onRetry:
   const records = new Set(run.newRecords as RecordKey[]);
   const best = save.records[run.mode].bestScore;
   const unlocks = engine.lastUnlocks.map((c) => CAR_UNLOCKS.find((u) => u.color === c)!).filter(Boolean);
-  const floorText = stats.reachedBoss ? 'The Head Librarian' : `${stats.highestFloor} · ${floorDisplayName(stats.highestFloor)}`;
+  const daily = run.mode === 'daily' && run.dailyKey !== null;
+  const streak = daily ? liveDailyStreak(save.daily, run.dailyKey!) : 0;
+  const floorText = stats.reachedBoss
+    ? 'The Head Librarian'
+    : daily
+      ? `${stats.highestFloor} of 3 · ${floorDisplayName(stats.highestFloor)}`
+      : `${stats.highestFloor} · ${floorDisplayName(stats.highestFloor)}`;
+
+  let eyebrow = victory ? 'Victory!' : 'Engine stalled';
+  let title = victory
+    ? 'The Head Librarian is impressed!'
+    : run.mode === 'endless'
+      ? 'The stacks go on without you…'
+      : 'Shelved for now';
+  if (daily) {
+    eyebrow = `Daily Drive #${dailyNumber(run.dailyKey!)}${run.practice ? ' · practice' : ''}`;
+    title = victory ? 'Across the finish line!' : 'Stalled on today’s drive';
+  }
 
   const share = async () => {
-    const r = await shareText(buildShareText(run, victory));
+    const r = await shareText(buildShareText(run, victory, streak));
     setShareState(r === 'copied' ? 'Copied to clipboard!' : r === 'shared' ? 'Shared!' : 'Could not share');
   };
 
@@ -31,13 +50,29 @@ export function ResultsScreen({ victory, onRetry }: { victory: boolean; onRetry:
     <div className={`results-screen ${victory ? 'victory' : 'gameover'}`}>
       <div className="results-stage" ref={stageRef} />
       <div className="results-card book">
-        <div className={`eyebrow ${victory ? '' : 'danger'}`}>{victory ? 'Victory!' : 'Engine stalled'}</div>
-        <h2>{victory ? 'The Head Librarian is impressed!' : run.mode === 'endless' ? 'The stacks go on without you…' : 'Shelved for now'}</h2>
-        {victory && <p className="muted">“Hmph. Remarkable spelling, little driver. You may keep your library card.”</p>}
+        <div className={`eyebrow ${victory ? '' : 'danger'}`}>{eyebrow}</div>
+        <h2>{title}</h2>
+        {victory && run.mode === 'library' && (
+          <p className="muted">“Hmph. Remarkable spelling, little driver. You may keep your library card.”</p>
+        )}
+        {daily && (
+          <div className="daily-summary">
+            <TrailGrid trail={stats.trail} size="large" />
+            <div className="muted small">
+              {run.practice
+                ? 'Practice replay: today’s official score is already in.'
+                : streak > 0
+                  ? `Daily streak: ${streak} day${streak === 1 ? '' : 's'}${records.has('dailyStreak') ? ' (new best!)' : ''}. Same shelves for everyone; come back tomorrow for new ones.`
+                  : 'Come back tomorrow for new shelves.'}
+            </div>
+          </div>
+        )}
         <div className="final-score">
           <div className="label">Final score {records.has('bestScore') && <span className="new-record">PERSONAL BEST!</span>}</div>
           <div className="big-number">{score.toLocaleString()}</div>
-          {!records.has('bestScore') && best > 0 && <div className="muted small">Best: {best.toLocaleString()}</div>}
+          {!records.has('bestScore') && best > 0 && !run.practice && (
+            <div className="muted small">Best: {best.toLocaleString()}</div>
+          )}
         </div>
         <dl className="stats-grid">
           <div>
@@ -48,11 +83,11 @@ export function ResultsScreen({ victory, onRetry }: { victory: boolean; onRetry:
             <dt>Words driven</dt>
             <dd>{stats.words.length}</dd>
           </div>
-          <div>
+          <div className="wide">
             <dt>Best word <Rec k="bestWord" /></dt>
             <dd>{stats.bestWord ? `${stats.bestWord.word.toUpperCase()} (+${stats.bestWord.points})` : '—'}</dd>
           </div>
-          <div>
+          <div className="wide">
             <dt>Longest word <Rec k="longestWord" /></dt>
             <dd>{stats.longestWord ? stats.longestWord.toUpperCase() : '—'}</dd>
           </div>
@@ -72,7 +107,7 @@ export function ResultsScreen({ victory, onRetry }: { victory: boolean; onRetry:
         )}
         <div className="modal-actions">
           <button className="btn primary" autoFocus onClick={onRetry}>
-            {victory ? 'Drive again' : 'Retry'} <kbd>R</kbd>
+            {daily ? 'Practice' : victory ? 'Drive again' : 'Retry'} <kbd>R</kbd>
           </button>
           <button className="btn" onClick={share}>
             Share
