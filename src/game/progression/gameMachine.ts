@@ -10,6 +10,7 @@ import { SCORING } from '../config/scoring';
 import { validateAnswer } from '../../services/validation/validator';
 import { floorClearBonus, scoreAnswer, type ScoreBreakdown } from '../scoring/score';
 import { getMode, type ModeId } from './modes';
+import { refuelFor, TIME_TRIAL } from '../config/timeTrial';
 
 /* ------------------------------------------------------------------------ */
 /* Actions & effects                                                         */
@@ -32,6 +33,8 @@ export type Action =
   | { type: 'CLEAR_ANSWER' }
   | { type: 'SHUFFLE' }
   | { type: 'SUBMIT' }
+  /** Time Trial only: give up on this shelf for a fuse penalty. */
+  | { type: 'SKIP' }
   | { type: 'USE_ITEM'; item: ItemId }
   | { type: 'ADVANCE'; serial: number }
   | { type: 'CONTINUE_FLOOR' }
@@ -67,12 +70,16 @@ export type GameEventName =
   | 'bossHit'
   | 'gameOver'
   | 'victory'
+  | 'skip'
+  | 'refuel'
   | 'pause'
   | 'resume'
   | 'menu';
 
 export interface GameEvent {
   name: GameEventName;
+  /** Seconds of fuse gained or lost (Time Trial). */
+  fuelMs?: number;
   breakdown?: ScoreBreakdown;
   item?: ItemId;
   floor?: number;
@@ -178,6 +185,7 @@ function reduce(
     case 'TICK': {
       if (!isActivePhase(phase) || !r.challenge) return state;
       r.timeLeftMs = Math.max(0, r.timeLeftMs - action.dtMs);
+      r.elapsedMs += action.dtMs;
       if (r.timeLeftMs > 0) return { ...state, run: r };
       return handleTimeout(state, r, fx, emit);
     }
@@ -254,6 +262,18 @@ function reduce(
       if (!isActivePhase(phase) || !r.challenge) return state;
       return handleItem(state, r, action.item, emit);
 
+    case 'SKIP': {
+      if (r.mode !== 'timeTrial' || !isActivePhase(phase) || !r.challenge) return state;
+      addTrail(r, 'missed');
+      breakCombo(r, emit);
+      r.floorStats = { ...r.floorStats, mistakes: r.floorStats.mistakes + 1 };
+      r.stats = { ...r.stats, challengesFailed: r.stats.challengesFailed + 1 };
+      r.timeLeftMs = Math.max(0, r.timeLeftMs - TIME_TRIAL.skipPenaltyMs);
+      emit({ name: 'skip', fuelMs: -TIME_TRIAL.skipPenaltyMs });
+      if (r.timeLeftMs <= 0) return fuseOut(state, r, fx, emit);
+      return nextChallenge(state, r, ctx, emit);
+    }
+
     case 'ADVANCE': {
       if (action.serial !== r.challengeSerial) return state; // stale timer
       if (phase !== 'CHALLENGE_SUCCESS' && phase !== 'CHALLENGE_FAILURE') return state;
@@ -320,7 +340,8 @@ export function createRun(
     bossStage: 0,
     challenge: null,
     challengeSerial: 0,
-    timeLeftMs: 0,
+    timeLeftMs: mode === 'timeTrial' ? TIME_TRIAL.startMs : 0,
+    elapsedMs: 0,
     hearts: MAX_HEARTS,
     maxHearts: MAX_HEARTS,
     score: 0,
@@ -394,7 +415,8 @@ function startChallenge(r: RunState, ctx: MachineContext): void {
   r.rngState = rng.state();
   r.usedKeys = [...usedKeys];
   r.usedSeeds = [...usedSeeds];
-  r.timeLeftMs = challenge.timeLimitMs;
+  if (r.mode !== 'timeTrial') r.timeLeftMs = challenge.timeLimitMs;
+  r.elapsedMs = 0;
   r.answer = '';
   r.picks = [];
   r.wrongAttempts = 0;
@@ -425,7 +447,23 @@ function addTrail(r: RunState, mark: TrailMark) {
   r.stats = { ...r.stats, trail: [...r.stats.trail, { floor: r.floor, boss: r.inBoss, mark }] };
 }
 
+/** Time Trial: the shared fuse has burned out, which ends the run. */
+function fuseOut(state: GameState, r: RunState, fx: Effect[], emit: (e: GameEvent) => void): GameState {
+  breakCombo(r, emit);
+  r.lastResult = {
+    kind: 'failure',
+    reason: 'timeout',
+    message: 'The fuse burned out!',
+    samples: r.challenge?.sampleSolutions.slice(0, 4) ?? [],
+    shielded: false,
+  };
+  emit({ name: 'timeout' });
+  fx.push({ type: 'schedule', action: { type: 'ADVANCE', serial: r.challengeSerial }, delayMs: TIMINGS.failurePauseMs });
+  return { ...state, phase: 'CHALLENGE_FAILURE', run: r };
+}
+
 function handleTimeout(state: GameState, r: RunState, fx: Effect[], emit: (e: GameEvent) => void): GameState {
+  if (r.mode === 'timeTrial') return fuseOut(state, r, fx, emit);
   addTrail(r, 'missed');
   const shielded = loseHeart(r, emit);
   breakCombo(r, emit);
@@ -471,6 +509,21 @@ function handleSubmit(
 
     case 'rule_broken': {
       r.wrongAttempts += 1;
+      if (r.mode === 'timeTrial') {
+        breakCombo(r, emit);
+        r.floorStats = { ...r.floorStats, mistakes: r.floorStats.mistakes + 1 };
+        emit({ name: 'mistake' });
+        if (r.shield) {
+          r.shield = false;
+          emit({ name: 'shieldBlock' });
+          r.feedback = feedback(r, 'bad', `${result.message}: bookmark saved your fuse!`);
+          return { ...state, run: r };
+        }
+        r.timeLeftMs = Math.max(0, r.timeLeftMs - TIME_TRIAL.ruleBreakPenaltyMs);
+        r.feedback = feedback(r, 'bad', `${result.message} (−${TIME_TRIAL.ruleBreakPenaltyMs / 1000}s)`);
+        if (r.timeLeftMs <= 0) return fuseOut(state, r, fx, emit);
+        return { ...state, run: r };
+      }
       const shielded = loseHeart(r, emit);
       breakCombo(r, emit);
       r.floorStats = { ...r.floorStats, mistakes: r.floorStats.mistakes + 1 };
@@ -504,7 +557,8 @@ function handleSuccess(state: GameState, r: RunState, word: string, fx: Effect[]
     streak: r.streak,
     firstAttempt: r.wrongAttempts === 0 && r.invalidAttempts === 0,
     usedHint: r.hintLevel > 0,
-    timeLeftMs: r.timeLeftMs,
+    // Time Trial has one shared fuse, so speed is judged per shelf instead.
+    timeLeftMs: r.mode === 'timeTrial' ? Math.max(0, challenge.timeLimitMs - r.elapsedMs) : r.timeLeftMs,
     timeLimitMs: challenge.timeLimitMs,
     nitro: r.nitroArmed,
   });
@@ -535,7 +589,15 @@ function handleSuccess(state: GameState, r: RunState, word: string, fx: Effect[]
     if (itemEarned) emit({ name: 'itemEarned', item: itemEarned });
   }
 
-  r.lastResult = { kind: 'success', breakdown, itemEarned };
+  let fuelMs: number | undefined;
+  if (r.mode === 'timeTrial') {
+    const before = r.timeLeftMs;
+    r.timeLeftMs = Math.min(TIME_TRIAL.capMs, r.timeLeftMs + refuelFor(word));
+    fuelMs = r.timeLeftMs - before;
+    if (fuelMs > 0) emit({ name: 'refuel', fuelMs });
+  }
+
+  r.lastResult = { kind: 'success', breakdown, itemEarned, fuelMs };
   r.feedback = null;
   emit({ name: 'success', breakdown });
   if (breakdown.exceptional) emit({ name: 'exceptional', breakdown });
@@ -564,6 +626,7 @@ function handleItem(state: GameState, r: RunState, item: ItemId, emit: (e: GameE
   switch (item) {
     case 'coffee':
       r.timeLeftMs += 5000;
+      if (r.mode === 'timeTrial') r.timeLeftMs = Math.min(TIME_TRIAL.capMs, r.timeLeftMs);
       r.feedback = feedback(r, 'good', '+5 seconds. Fresh coffee!');
       break;
     case 'dictionary': {
@@ -608,7 +671,7 @@ function handleAdvance(
 ): GameState {
   const succeeded = state.phase === 'CHALLENGE_SUCCESS';
 
-  if (r.hearts <= 0) {
+  if (r.hearts <= 0 || (r.mode === 'timeTrial' && r.timeLeftMs <= 0)) {
     emit({ name: 'gameOver' });
     fx.push({ type: 'runEnded', victory: false, quit: false });
     return { ...state, phase: 'GAME_OVER', run: r };
@@ -628,6 +691,11 @@ function handleAdvance(
     return { ...state, phase: 'BOSS_CHALLENGE', run: r };
   }
 
+  return nextChallenge(state, r, ctx, emit);
+}
+
+/** The next shelf on this floor, or the floor-complete screen. */
+function nextChallenge(state: GameState, r: RunState, ctx: MachineContext, emit: (e: GameEvent) => void): GameState {
   if (r.challengeNumber >= CHALLENGES_PER_FLOOR) {
     r.floorSummary = completeFloor(r);
     emit({ name: 'floorComplete', floor: r.floor, item: r.floorSummary.reward ?? undefined });
@@ -647,7 +715,14 @@ function completeFloor(r: RunState): FloorSummary {
   r.score += bonus;
   const reward = awardItem(r);
   let healed = false;
-  if (perfect && r.hearts < r.maxHearts) {
+  let fuelMs: number | undefined;
+  if (r.mode === 'timeTrial') {
+    if (perfect) {
+      const before = r.timeLeftMs;
+      r.timeLeftMs = Math.min(TIME_TRIAL.capMs, r.timeLeftMs + TIME_TRIAL.perfectFloorFuelMs);
+      fuelMs = r.timeLeftMs - before;
+    }
+  } else if (perfect && r.hearts < r.maxHearts) {
     r.hearts += 1;
     healed = true;
   }
@@ -660,5 +735,6 @@ function completeFloor(r: RunState): FloorSummary {
     bonusLines,
     reward,
     healed,
+    fuelMs,
   };
 }

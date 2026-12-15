@@ -167,6 +167,11 @@ export function FloorCompleteOverlay() {
             <PixelIcon name={ITEM_INFO[summary.reward].icon} size={22} /> +1 {ITEM_INFO[summary.reward].name}
           </span>
         )}
+        {summary.fuelMs ? (
+          <span className="reward">
+            <PixelIcon name="coffee" size={22} /> Perfect floor: fuse +{Math.round(summary.fuelMs / 1000)}s
+          </span>
+        ) : null}
         {summary.healed && (
           <span className="reward">
             <PixelIcon name="heart" size={22} /> Perfect floor tune-up: +1 heart

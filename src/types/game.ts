@@ -32,7 +32,7 @@ export interface SolvedWord {
 }
 
 export type ChallengeResult =
-  | { kind: 'success'; breakdown: ScoreBreakdown; itemEarned: ItemId | null }
+  | { kind: 'success'; breakdown: ScoreBreakdown; itemEarned: ItemId | null; fuelMs?: number }
   | { kind: 'failure'; reason: 'timeout' | 'out_of_hearts'; message: string; samples: string[]; shielded: boolean };
 
 export interface FloorSummary {
@@ -44,6 +44,8 @@ export interface FloorSummary {
   bonusLines: ScoreLine[];
   reward: ItemId | null;
   healed: boolean;
+  /** Time Trial: fuse added for a perfect floor. */
+  fuelMs?: number;
 }
 
 /** How each challenge went, for the spoiler-free share grid. */
@@ -81,6 +83,8 @@ export interface RunState {
   challenge: Challenge | null;
   challengeSerial: number;
   timeLeftMs: number;
+  /** Time spent on the current challenge (Time Trial scores speed from this). */
+  elapsedMs: number;
   hearts: number;
   maxHearts: number;
   score: number;

@@ -35,6 +35,7 @@ export function ResultCard() {
           )}
         </ul>
         <div className="result-total">+{b.total.toLocaleString()}</div>
+        {result.fuelMs ? <div className="fuel-gain">Fuse +{Math.round(result.fuelMs / 1000)}s</div> : null}
         {result.itemEarned && (
           <div className="item-earned">
             <PixelIcon name={ITEM_INFO[result.itemEarned].icon} size={20} /> Streak reward: {ITEM_INFO[result.itemEarned].name}!

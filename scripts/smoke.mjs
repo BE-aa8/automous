@@ -106,6 +106,20 @@ async function dailyFlow(page) {
   await page.waitForSelector('button:has-text("Practice")');
 }
 
+async function timeTrialFlow(page) {
+  await page.click('.mode-btn:has-text("Time Trial")');
+  await waitPhase(page, 'PLAYING');
+  await solveCurrent(page);
+  await waitPhase(page, 'CHALLENGE_SUCCESS');
+  await page.waitForSelector('.fuel-gain');
+  await waitPhase(page, 'PLAYING');
+  await page.click('.controls button:has-text("Skip")');
+  await waitPhase(page, 'PLAYING');
+  await page.evaluate(() => window.__automous.dispatch({ type: 'TICK', dtMs: 999999 }));
+  await waitPhase(page, 'GAME_OVER');
+  await page.waitForSelector('.results-screen:has-text("fuse burned out")');
+}
+
 async function settingsFlow(page) {
   await page.click('button:has-text("Settings")');
   await page.waitForSelector('[role="dialog"][aria-label="Settings"]');
@@ -120,6 +134,7 @@ for (const [label, opts] of [
 ]) {
   await scenario(`${label}: library run`, opts, libraryFlow);
   await scenario(`${label}: daily drive`, opts, dailyFlow);
+  await scenario(`${label}: time trial`, opts, timeTrialFlow);
   await scenario(`${label}: settings`, opts, settingsFlow);
 }
 

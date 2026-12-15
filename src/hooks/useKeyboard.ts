@@ -26,6 +26,8 @@ export function useKeyboard(enabled: boolean, onRetry: () => void) {
           if (!e.repeat) d({ type: 'SUBMIT' });
         } else if (key === ' ') {
           d({ type: 'SHUFFLE' });
+        } else if (key === '/') {
+          d({ type: 'SKIP' });
         } else if (key >= '1' && key <= '4') {
           d({ type: 'USE_ITEM', item: ITEM_IDS[Number(key) - 1] });
         } else if (key === 'Escape') {

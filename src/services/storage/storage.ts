@@ -95,7 +95,7 @@ export function defaultSettings(): Settings {
 export function defaultSave(): SaveData {
   return {
     version: 1,
-    records: { library: emptyRecords(), endless: emptyRecords(), daily: emptyRecords() },
+    records: { library: emptyRecords(), endless: emptyRecords(), daily: emptyRecords(), timeTrial: emptyRecords() },
     totalWords: 0,
     longestWord: '',
     bestWord: null,
@@ -130,7 +130,7 @@ export function sanitizeSave(raw: unknown): SaveData {
   const bw = o.bestWord as Record<string, unknown> | null | undefined;
   return {
     version: 1,
-    records: { library: rec('library'), endless: rec('endless'), daily: rec('daily') },
+    records: { library: rec('library'), endless: rec('endless'), daily: rec('daily'), timeTrial: rec('timeTrial') },
     totalWords: num(o.totalWords, 0),
     longestWord: str(o.longestWord, ''),
     bestWord: bw && typeof bw.word === 'string' ? { word: bw.word, points: num(bw.points, 0) } : null,

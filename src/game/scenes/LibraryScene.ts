@@ -351,6 +351,11 @@ export class LibraryScene extends Phaser.Scene {
       case 'nudge':
         car.mood('blink', 200);
         break;
+      case 'skip':
+        car.mood('surprised', 700);
+        car.shudder();
+        this.floatText('SKIP −5s', cx, cy - 30, '#f6a85a', 0.8);
+        break;
       case 'timeout':
         car.mood('sad', 2400, 'drive', true);
         this.burst(this.smoke, cx + 16, cy - 2, 14);

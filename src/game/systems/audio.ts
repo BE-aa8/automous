@@ -381,6 +381,18 @@ export class AudioManager {
       case 'shieldBlock':
         this.arpeggio([76, 72], 0.07, 0.06, 'triangle', 0.18);
         break;
+      case 'skip': {
+        // A page swept off the shelf.
+        const n = this.noise(t, 0.3, 0.08, 'bandpass', 2400, this.sfxBus, 1.5);
+        n.f.frequency.exponentialRampToValueAtTime(500, t + 0.28);
+        break;
+      }
+      case 'refuel': {
+        // Fuse fizzing back up.
+        const n = this.noise(t + 0.15, 0.35, 0.05, 'bandpass', 900, this.sfxBus, 2);
+        n.f.frequency.exponentialRampToValueAtTime(4200, t + 0.45);
+        break;
+      }
       case 'comboBreak':
         this.tone(330, t, 0.25, 0.04, 'triangle', 220);
         break;

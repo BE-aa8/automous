@@ -311,14 +311,14 @@ h2 {
   text-shadow: 2px 2px 0 var(--ink);
 }
 .menu-card {
-  width: min(560px, 100%);
+  width: min(640px, 100%);
   padding: 14px 16px 14px 18px;
   display: grid;
   gap: 12px;
 }
 .mode-buttons {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
 }
 .mode-btn {
@@ -449,6 +449,48 @@ h2 {
 }
 .daily-summary .muted {
   max-width: 260px;
+}
+.timer {
+  position: relative;
+}
+.fuse-delta {
+  position: absolute;
+  right: 0;
+  top: -30px;
+  font-family: var(--pixel);
+  font-size: 1.15rem;
+  padding: 1px 8px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  color: var(--cream);
+  box-shadow: 0 2px 0 var(--ink);
+  animation: fuse-pop 1.4s ease-out forwards;
+  pointer-events: none;
+}
+.fuse-delta.gain {
+  background: var(--green);
+}
+.fuse-delta.loss {
+  background: var(--red);
+}
+@keyframes fuse-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  15% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+}
+.fuel-gain {
+  font-family: var(--pixel);
+  color: var(--green);
+  text-align: center;
 }
 .coming-soon {
   text-align: center;
@@ -649,6 +691,7 @@ h2 {
 .puzzle {
   padding: 10px 12px 12px 14px;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
 }
 .puzzle.boss {
@@ -864,6 +907,17 @@ h2 {
   display: flex;
   gap: 6px;
   justify-content: center;
+  min-width: 0;
+}
+.controls .btn {
+  min-width: 0;
+}
+/* Keyboard hints mean nothing on a touch screen. */
+@media (pointer: coarse) {
+  .controls kbd,
+  .modal-actions kbd {
+    display: none;
+  }
 }
 .controls .submit {
   flex: 1;
@@ -901,6 +955,15 @@ h2 {
 .osk-key.wide {
   flex: 1.6 1 0;
   max-width: 66px;
+}
+.osk-key.enter {
+  flex: 2.2 1 0;
+  max-width: 84px;
+  font-size: 0.95rem;
+  background: linear-gradient(180deg, var(--gold-l), var(--gold));
+}
+.osk-key.enter:disabled {
+  opacity: 0.5;
 }
 .osk-key:active {
   transform: translateY(3px);
@@ -1504,10 +1567,29 @@ h2 {
 /* ---------- Responsive ---------- */
 @media (max-width: 560px) {
   .topbar {
-    grid-template-columns: 1fr auto;
-    grid-template-areas: 'floor right' 'score score';
-    row-gap: 2px;
-    padding: 5px 8px;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas: 'floor score right';
+    gap: 8px;
+    padding: 4px 8px;
+  }
+  .floor-label {
+    display: none;
+  }
+  .floor-name {
+    font-size: 0.9rem;
+  }
+  .score-value {
+    font-size: 1.3rem;
+  }
+  .topbar-score .combo {
+    font-size: 0.7rem;
+  }
+  .hearts .pixel-icon {
+    width: 20px;
+    height: 20px;
+  }
+  .icon-btn {
+    padding: 2px;
   }
   .topbar-floor {
     grid-area: floor;
@@ -1518,16 +1600,18 @@ h2 {
   }
   .topbar-score {
     grid-area: score;
-    display: flex;
-    align-items: baseline;
-    justify-content: center;
-    gap: 10px;
+    display: grid;
+    justify-items: center;
   }
   .item {
-    grid-template-columns: 1fr;
-    justify-items: center;
+    grid-template-columns: auto auto;
+    justify-content: center;
     text-align: center;
-    padding: 4px;
+    padding: 3px 4px;
+  }
+  .item .pixel-icon {
+    width: 22px;
+    height: 22px;
   }
   .item .pixel-icon {
     grid-row: auto;
@@ -1539,7 +1623,6 @@ h2 {
     display: none;
   }
   .mode-buttons {
-    grid-template-columns: 1fr 1fr;
     gap: 8px;
   }
   .mode-buttons .mode-btn:not(.daily) .mode-tag {
@@ -1567,6 +1650,48 @@ h2 {
   }
   .puzzle-sub {
     display: none;
+  }
+  .controls {
+    flex-wrap: wrap;
+  }
+  .controls .btn:not(.submit) {
+    flex: 1 1 0;
+  }
+  .controls .submit {
+    flex-basis: 100%;
+    max-width: none;
+    order: 1;
+  }
+}
+
+@media (max-height: 780px) {
+  .play-stage {
+    min-height: 84px;
+  }
+  .kind-tag {
+    font-size: 0.85rem;
+    padding: 0 6px;
+  }
+  .puzzle .difficulty {
+    font-size: 0.8rem;
+  }
+  .osk-key {
+    height: 38px;
+  }
+}
+
+@media (max-height: 620px) {
+  .play-stage {
+    min-height: 70px;
+  }
+  .puzzle .puzzle-head {
+    display: none;
+  }
+  .osk-key {
+    height: 34px !important;
+  }
+  .play-screen {
+    gap: 4px;
   }
 }
 

@@ -1,5 +1,5 @@
-export type ModeId = 'library' | 'endless' | 'daily';
-export type FutureModeId = 'timeTrial' | 'survival' | 'multiplayer';
+export type ModeId = 'library' | 'endless' | 'daily' | 'timeTrial';
+export type FutureModeId = 'survival' | 'multiplayer';
 
 export interface ModeDefinition {
   id: ModeId | FutureModeId;
@@ -46,10 +46,19 @@ export const MODES: readonly ModeDefinition[] = [
     difficultyOffset: 1,
     finishBonus: 250,
   },
-  { id: 'timeTrial', name: 'Time Trial', tagline: 'One long fuse. Spell fast.', available: false, floors: null, hasBoss: false, difficultyOffset: 0, finishBonus: 0 },
+  {
+    id: 'timeTrial',
+    name: 'Time Trial',
+    tagline: 'One burning fuse. Every word adds time.',
+    available: true,
+    floors: null,
+    hasBoss: false,
+    difficultyOffset: 0,
+    finishBonus: 0,
+  },
 ];
 
-export const isModeId = (id: string): id is ModeId => id === 'library' || id === 'endless' || id === 'daily';
+export const isModeId = (id: string): id is ModeId => id === 'library' || id === 'endless' || id === 'daily' || id === 'timeTrial';
 
 export function getMode(id: ModeId): ModeDefinition {
   return MODES.find((m) => m.id === id)!;

@@ -35,12 +35,14 @@ export function Announcer() {
             .map(describeConstraint)
             .join('. ');
           const letters = c.tiles ? ` Letters: ${c.tiles.map((t) => t.letter.toUpperCase()).join(' ')}.` : '';
-          say(`${where}. ${c.title}. ${rules}.${letters} ${Math.round(c.timeLimitMs / 1000)} seconds.`);
+          const time = run.mode === 'timeTrial' ? `${Math.ceil(run.timeLeftMs / 1000)} seconds on the fuse` : `${Math.round(c.timeLimitMs / 1000)} seconds`;
+          say(`${where}. ${c.title}. ${rules}.${letters} ${time}.`);
           break;
         }
         case 'success': {
           const b = e.breakdown;
-          if (b) say(`Correct! ${b.word.toUpperCase()}, plus ${b.total} points. Score ${run.score}.`);
+          const fuel = run.lastResult?.kind === 'success' && run.lastResult.fuelMs ? ` Fuse plus ${Math.round(run.lastResult.fuelMs / 1000)} seconds.` : '';
+          if (b) say(`Correct! ${b.word.toUpperCase()}, plus ${b.total} points. Score ${run.score}.${fuel}`);
           break;
         }
         case 'timeout':

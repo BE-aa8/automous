@@ -34,6 +34,10 @@ export function ResultsScreen({ victory, onRetry }: { victory: boolean; onRetry:
     : run.mode === 'endless'
       ? 'The stacks go on without you…'
       : 'Shelved for now';
+  if (run.mode === 'timeTrial') {
+    eyebrow = 'Time Trial';
+    title = 'The fuse burned out!';
+  }
   if (daily) {
     eyebrow = `Daily Drive #${dailyNumber(run.dailyKey!)}${run.practice ? ' · practice' : ''}`;
     title = victory ? 'Across the finish line!' : 'Stalled on today’s drive';

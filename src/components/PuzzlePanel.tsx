@@ -39,7 +39,7 @@ export function PuzzlePanel() {
       {challenge.tiles && <LetterTiles />}
       <AnswerDisplay />
       <FeedbackLine />
-      <Controls hasTiles={!!challenge.tiles} />
+      <Controls hasTiles={!!challenge.tiles} keyboardShown={showKeyboard} />
       {showKeyboard && <OnScreenKeyboard />}
       {showingResult && <ResultCard />}
     </section>
@@ -167,15 +167,19 @@ function FeedbackLine() {
   );
 }
 
-function Controls({ hasTiles }: { hasTiles: boolean }) {
+/** With the on-screen keyboard up, delete and Drive live on the keyboard itself. */
+function Controls({ hasTiles, keyboardShown }: { hasTiles: boolean; keyboardShown: boolean }) {
   const engine = useEngine();
   const answer = useGame((s) => s.run?.answer ?? '');
+  const canSkip = useGame((s) => s.run?.mode === 'timeTrial');
   const d = engine.dispatch;
   return (
-    <div className="controls">
-      <button className="btn small" onClick={() => d({ type: 'BACKSPACE' })} disabled={!answer} aria-label="Delete letter">
-        ⌫
-      </button>
+    <div className={`controls ${keyboardShown ? 'with-osk' : ''}`}>
+      {!keyboardShown && (
+        <button className="btn small" onClick={() => d({ type: 'BACKSPACE' })} disabled={!answer} aria-label="Delete letter">
+          ⌫
+        </button>
+      )}
       <button className="btn small" onClick={() => d({ type: 'CLEAR_ANSWER' })} disabled={!answer}>
         Clear
       </button>
@@ -184,9 +188,16 @@ function Controls({ hasTiles }: { hasTiles: boolean }) {
           Shuffle
         </button>
       )}
-      <button className="btn primary submit" onClick={() => d({ type: 'SUBMIT' })} disabled={!answer}>
-        Drive! <kbd>↵</kbd>
-      </button>
+      {canSkip && (
+        <button className="btn small" onClick={() => d({ type: 'SKIP' })} title="Skip this shelf for −5s (/)">
+          Skip <kbd>/</kbd>
+        </button>
+      )}
+      {!keyboardShown && (
+        <button className="btn primary submit" onClick={() => d({ type: 'SUBMIT' })} disabled={!answer}>
+          Drive! <kbd>↵</kbd>
+        </button>
+      )}
     </div>
   );
 }
@@ -195,6 +206,8 @@ const ROWS = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
 
 function OnScreenKeyboard() {
   const engine = useEngine();
+  const answer = useGame((s) => s.run?.answer ?? '');
+  const submit = () => engine.dispatch({ type: 'SUBMIT' });
   const press = (letter: string) => {
     engine.dispatch({ type: 'TYPE_LETTER', letter });
   };
@@ -202,6 +215,20 @@ function OnScreenKeyboard() {
     <div className="osk" role="group" aria-label="On-screen keyboard">
       {ROWS.map((row, r) => (
         <div className="osk-row" key={r}>
+          {r === 2 && (
+            <button
+              className="osk-key wide enter"
+              aria-label="Drive (submit word)"
+              disabled={!answer}
+              onPointerDown={(e) => {
+                e.preventDefault();
+                submit();
+              }}
+              onClick={(e) => e.detail === 0 && submit()}
+            >
+              Drive
+            </button>
+          )}
           {row.split('').map((l) => (
             <button
               key={l}

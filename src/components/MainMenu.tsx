@@ -50,9 +50,11 @@ export function MainMenu({ onSettings, onPlay }: { onSettings: () => void; onPla
           })}
           <DailyCard onPlay={() => onPlay('daily')} />
         </div>
-        <div className="coming-soon">
-          Coming soon: {MODES.filter((m) => !m.available).map((m) => m.name).join(' · ')}
-        </div>
+        {MODES.some((m) => !m.available) && (
+          <div className="coming-soon">
+            Coming soon: {MODES.filter((m) => !m.available).map((m) => m.name).join(' · ')}
+          </div>
+        )}
         <div className="menu-links">
           <button className="btn small" onClick={() => setPanel('garage')}>
             Garage
@@ -116,6 +118,10 @@ export function MainMenu({ onSettings, onPlay }: { onSettings: () => void; onPla
                 {save.records.endless.bestScore.toLocaleString()}
                 {save.records.endless.highestFloor ? ` (floor ${save.records.endless.highestFloor})` : ''}
               </dd>
+            </div>
+            <div>
+              <dt>Time Trial best</dt>
+              <dd>{save.records.timeTrial.bestScore.toLocaleString()}</dd>
             </div>
             <div>
               <dt>Daily Drives</dt>

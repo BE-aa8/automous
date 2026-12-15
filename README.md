@@ -57,7 +57,7 @@ Every point is itemised on the result card.
 | 4 | Nitro | Doubles the next word's score |
 
 **Keyboard**: type letters, `Enter` submit, `Backspace` delete, `Delete` clear,
-`Space` shuffle tiles, `1`–`4` items, `Esc` pause. Touch devices get tappable
+`Space` shuffle tiles, `1`–`4` items, `/` skip (Time Trial), `Esc` pause. Touch devices get tappable
 tiles and an on-screen keyboard (configurable in Settings).
 
 ### Modes
@@ -70,7 +70,12 @@ tiles and an on-screen keyboard (configurable in Settings).
   started the moment it begins, so reloading can't be used to retry; later runs are
   practice. Consecutive days build a streak, and Share copies a spoiler-free grid
   (🟩 first try, 🟨 solved with a bump or hint, 🟥 missed).
-- Time Trial is listed as coming soon.
+- **Time Trial**: one shared fuse instead of per-shelf timers. It starts at
+  60 seconds (capped at 90), and every correct word adds 4 seconds plus 1 per
+  letter beyond three. There are no hearts: a rule-breaking word or a skipped
+  shelf (`/` or the Skip button) costs 5 seconds, and a perfect floor adds 10.
+  The run ends when the fuse burns out. Tuning lives in
+  `src/game/config/timeTrial.ts`.
 
 ## Architecture
 

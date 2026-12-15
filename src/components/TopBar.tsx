@@ -18,6 +18,7 @@ export function TopBar() {
   const shield = useGame((s) => s.run?.shield ?? false);
   const nitro = useGame((s) => s.run?.nitroArmed ?? false);
   const phase = useGame((s) => s.phase);
+  const timeTrial = useGame((s) => s.run?.mode === 'timeTrial');
   const shown = useAnimatedNumber(score);
   const mult = comboMultiplier(streak);
   const total = inBoss ? BOSS_DIFFICULTY.stages : CHALLENGES_PER_FLOOR;
@@ -42,8 +43,8 @@ export function TopBar() {
         </div>
       </div>
       <div className="topbar-right">
-        <div className="hearts" aria-label={`${hearts} engine hearts`}>
-          {Array.from({ length: maxHearts }, (_, i) => (
+        <div className="hearts" aria-label={timeTrial ? 'Time Trial' : `${hearts} engine hearts`}>
+          {!timeTrial && Array.from({ length: maxHearts }, (_, i) => (
             <span key={i} className={`heart ${i < hearts ? 'full' : 'lost'}`}>
               <PixelIcon name={i < hearts ? 'heart' : 'heartEmpty'} size={26} />
             </span>
