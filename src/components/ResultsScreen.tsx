@@ -105,6 +105,21 @@ export function ResultsScreen({ victory, onRetry }: { victory: boolean; onRetry:
             <dd>{stats.challengesFailed}</dd>
           </div>
         </dl>
+        {engine.lastNewWords.length > 0 && (
+          <p className="journal-note">
+            <PixelIcon name="dictionary" size={18} />{' '}
+            <span>
+              {engine.lastNewWords.length} new word{engine.lastNewWords.length === 1 ? '' : 's'} for your journal:{' '}
+              <b>
+                {engine.lastNewWords
+                  .slice(0, 6)
+                  .map((w) => w.toUpperCase())
+                  .join(', ')}
+              </b>
+              {engine.lastNewWords.length > 6 ? ` and ${engine.lastNewWords.length - 6} more` : ''}
+            </span>
+          </p>
+        )}
         {engine.lastStamps.length > 0 && (
           <div className="new-stamps">
             <div className="label">New stamp{engine.lastStamps.length > 1 ? 's' : ''} on your library card!</div>

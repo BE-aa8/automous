@@ -83,8 +83,14 @@ async function libraryFlow(page) {
   }
   await waitPhase(page, 'GAME_OVER');
   await page.waitForSelector('.results-screen');
+  // The solved word went into the journal.
+  await page.waitForSelector('.journal-note');
   await page.click('button:has-text("Main menu")');
   await waitPhase(page, 'MAIN_MENU');
+  await page.click('button:has-text("Journal")');
+  await page.waitForSelector('.journal-row .journal-tag.new');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[role="dialog"][aria-label="Word journal"]', { state: 'detached' });
 }
 
 async function dailyFlow(page) {

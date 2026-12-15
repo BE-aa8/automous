@@ -36,6 +36,13 @@ export class GameEngine {
   lastUnlocks: CarColor[] = [];
   /** Stamps earned by the most recent run. */
   lastStamps: string[] = [];
+  /** Words the most recent run added to the journal for the first time. */
+  lastNewWords: string[] = [];
+
+  /** 1 common, 2 everyday, 3 rare; 0 if unknown (or rare words still loading). */
+  wordTier(word: string): 0 | 1 | 2 | 3 {
+    return this.dict.tierOf(word);
+  }
 
   constructor(private readonly dict: Dictionary) {
     this.save = loadSave();
@@ -148,7 +155,7 @@ export class GameEngine {
     // On quit the state has already been reset, so use the last run we saw.
     const run = this.state.run ?? this.lastRun;
     if (!run) return;
-    const { save, newRecords, unlocked, stamps } = recordRun(this.save, {
+    const { save, newRecords, unlocked, stamps, newWords } = recordRun(this.save, {
       mode: run.mode,
       score: run.score,
       highestFloor: run.stats.highestFloor,
@@ -165,6 +172,7 @@ export class GameEngine {
     });
     this.lastUnlocks = unlocked;
     this.lastStamps = stamps;
+    this.lastNewWords = newWords;
     this.updateSave(save);
     if (!quit) this.dispatch({ type: 'RECORDS_UPDATED', newRecords });
   }

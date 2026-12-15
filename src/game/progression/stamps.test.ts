@@ -15,7 +15,7 @@ const baseRun = (extra: Partial<StampRun> = {}): StampRun => ({
   perfectFloors: 0,
   ...extra,
 });
-const totals = { totalWords: 1, dailyStreak: 0 };
+const totals = { totalWords: 1, dailyStreak: 0, journalWords: 1, journalLetters: 1 };
 
 describe('library-card stamps', () => {
   it('have unique ids', () => {
@@ -52,7 +52,13 @@ describe('library-card stamps', () => {
   });
 
   it('streak and lifetime stamps read the save totals', () => {
-    expect(newStamps(baseRun(), { totalWords: 500, dailyStreak: 7 }, {})).toEqual(expect.arrayContaining(['words500', 'streak3', 'streak7']));
+    expect(newStamps(baseRun(), { ...totals, totalWords: 500, dailyStreak: 7 }, {})).toEqual(expect.arrayContaining(['words500', 'streak3', 'streak7']));
+    expect(newStamps(baseRun(), { ...totals, journalWords: 100, journalLetters: 20 }, {})).toEqual(
+      expect.arrayContaining(['journal100', 'alphabet']),
+    );
+    expect(newStamps(baseRun(), { ...totals, journalWords: 99, journalLetters: 19 }, {})).not.toEqual(
+      expect.arrayContaining(['journal100']),
+    );
   });
 
   it('recordRun awards stamps once, dated, and they survive a reload', () => {

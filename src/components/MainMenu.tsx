@@ -7,12 +7,13 @@ import { PixelIcon } from './PixelIcon';
 import { Modal } from './Overlays';
 import { DailyCard } from './DailyCard';
 import { StampCard } from './Stamps';
+import { JournalModal } from './Journal';
 
 export function MainMenu({ onSettings, onPlay }: { onSettings: () => void; onPlay: (mode: ModeId) => void }) {
   const engine = useEngine();
   const save = useSave();
   const stageRef = useStageRect('menu');
-  const [panel, setPanel] = useState<'none' | 'garage' | 'credits' | 'stats' | 'stamps'>('none');
+  const [panel, setPanel] = useState<'none' | 'garage' | 'credits' | 'stats' | 'stamps' | 'journal'>('none');
 
   return (
     <div className="menu-screen">
@@ -65,6 +66,9 @@ export function MainMenu({ onSettings, onPlay }: { onSettings: () => void; onPla
           </button>
           <button className="btn small" onClick={() => setPanel('stamps')}>
             Stamps
+          </button>
+          <button className="btn small" onClick={() => setPanel('journal')}>
+            Journal
           </button>
           <button className="btn small" onClick={onSettings}>
             <PixelIcon name="gear" size={16} /> Settings
@@ -181,6 +185,8 @@ export function MainMenu({ onSettings, onPlay }: { onSettings: () => void; onPla
           </div>
         </Modal>
       )}
+
+      {panel === 'journal' && <JournalModal onClose={() => setPanel('none')} />}
 
       {panel === 'credits' && (
         <Modal label="Credits" className="credits">

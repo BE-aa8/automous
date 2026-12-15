@@ -2,6 +2,7 @@ import type { ModeId } from '../../game/progression/modes';
 import type { TrailMark } from '../../types/game';
 import { daysBetween } from '../../utils/daily';
 import { newStamps, STAMP_IDS } from '../../game/progression/stamps';
+import { addToJournal, lettersCovered, sanitizeJournal, type Journal } from './journal';
 
 /** Everything persisted in localStorage. Versioned so it can be migrated. */
 export interface ModeRecords {
@@ -67,6 +68,8 @@ export interface SaveData {
   modesSeen: Partial<Record<ModeId, boolean>>;
   /** Earned library-card stamps: id -> date key earned. */
   stamps: Record<string, string>;
+  /** Every distinct word driven (see journal.ts). */
+  journal: Journal;
   settings: Settings;
 }
 
@@ -115,6 +118,7 @@ export function defaultSave(): SaveData {
     daily: emptyDaily(),
     modesSeen: {},
     stamps: {},
+    journal: {},
     settings: defaultSettings(),
   };
 }
@@ -127,6 +131,20 @@ const CARS: CarColor[] = ['red', 'mint', 'midnight', 'gold'];
 
 /** Defensive parse: any missing or corrupted field falls back to its default. */
 export function sanitizeSave(raw: unknown): SaveData {
+  const save = sanitizeFields(raw);
+  // Saves from before the journal: start it with the words the records kept.
+  if (raw && typeof raw === 'object' && !('journal' in raw)) {
+    for (const w of [save.bestWord?.word, save.longestWord]) {
+      const word = w?.toLowerCase();
+      if (word && /^[a-z]{2,24}$/.test(word) && !save.journal[word]) {
+        save.journal[word] = { n: 1, best: save.bestWord && save.bestWord.word === w ? save.bestWord.points : 0, first: '', last: '' };
+      }
+    }
+  }
+  return save;
+}
+
+function sanitizeFields(raw: unknown): SaveData {
   const d = defaultSave();
   if (!raw || typeof raw !== 'object') return d;
   const o = raw as Record<string, unknown>;
@@ -154,6 +172,7 @@ export function sanitizeSave(raw: unknown): SaveData {
     daily: sanitizeDaily(o.daily),
     modesSeen: sanitizeModesSeen(o.modesSeen),
     stamps: sanitizeStamps(o.stamps),
+    journal: sanitizeJournal(o.journal),
     settings: {
       sfxVolume: num(s.sfxVolume, d.settings.sfxVolume, 0, 1),
       musicVolume: num(s.musicVolume, d.settings.musicVolume, 0, 1),
@@ -320,7 +339,7 @@ export const CAR_UNLOCKS: readonly CarUnlock[] = [
 export function recordRun(
   save: SaveData,
   run: RunSummary,
-): { save: SaveData; newRecords: RecordKey[]; unlocked: CarColor[]; stamps: string[] } {
+): { save: SaveData; newRecords: RecordKey[]; unlocked: CarColor[]; stamps: string[]; newWords: string[] } {
   const next: SaveData = structuredClone(save);
   const newRecords: RecordKey[] = [];
   // A day's Daily Drive is only ever scored once, whatever the caller says.
@@ -367,6 +386,7 @@ export function recordRun(
   if (run.victory && run.mode === 'library') unlock('gold');
 
   const today = run.today ?? run.dailyKey ?? '';
+  const newWords = addToJournal(next.journal, run.words, today);
   const stamps = newStamps(
     {
       mode: run.mode,
@@ -380,11 +400,16 @@ export function recordRun(
       itemsUsed: run.itemsUsed ?? 0,
       perfectFloors: run.perfectFloors ?? 0,
     },
-    { totalWords: next.totalWords, dailyStreak: next.daily.streak },
+    {
+      totalWords: next.totalWords,
+      dailyStreak: next.daily.streak,
+      journalWords: Object.keys(next.journal).length,
+      journalLetters: lettersCovered(next.journal),
+    },
     next.stamps,
   );
   for (const id of stamps) next.stamps[id] = today;
-  return { save: next, newRecords, unlocked, stamps };
+  return { save: next, newRecords, unlocked, stamps, newWords };
 }
 
 /** Folds an official daily result into the daily records. Returns true when

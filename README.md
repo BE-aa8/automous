@@ -92,11 +92,20 @@ hasn't seen it yet). Each card is shown once and remembered in the save.
 
 ### Library-card stamps
 
-Seventeen stamps (achievements) are earned through play, such as a word with a
+Nineteen stamps (achievements) are earned through play, such as a word with a
 rare letter, a ×5 combo, a spotless floor, beating the Head Librarian without
 losing a heart, or a seven-day Daily Drive streak. They're checked at the end
 of each run (`src/game/progression/stamps.ts`), shown on the results screen,
 and collected on the Library Card (Stamps on the main menu).
+
+### Word journal
+
+Every distinct word you drive is written into the journal (Journal on the main
+menu): how many times, its best score, and when you first drove it, with rare
+words marked. Search it, sort it, or tap a letter on the A–Z strip to see the
+words that start with it. The results screen lists each run's new words, and
+two stamps reward collecting (100 words; 20 different first letters). Logic
+lives in `src/services/storage/journal.ts`; it keeps up to 5,000 words.
 
 ## Architecture
 
@@ -167,7 +176,7 @@ Fonts: Pixelify Sans and Nunito, both SIL Open Font License, via Fontsource.
 
 Progress is stored in `localStorage` under `automous.save.v1`: best score and
 highest floor per mode, totals, longest word, best combo, games played and won,
-unlocked car colours and settings. Corrupt or missing data falls back to defaults.
+unlocked car colours, stamps, the word journal and settings. Corrupt or missing data falls back to defaults.
 Settings → Reset saved data clears everything except your settings.
 
 ## Development notes

@@ -23,6 +23,10 @@ export interface StampRun {
 export interface StampTotals {
   totalWords: number;
   dailyStreak: number;
+  /** Distinct words in the journal. */
+  journalWords: number;
+  /** Distinct first letters among journal words. */
+  journalLetters: number;
 }
 
 export interface StampDef {
@@ -52,6 +56,8 @@ export const STAMPS: readonly StampDef[] = [
   { id: 'streak3', name: 'Regular Patron', description: 'Play the Daily Drive three days in a row.', icon: 'flame', earned: (_r, t) => t.dailyStreak >= 3 },
   { id: 'streak7', name: 'Bookworm', description: 'Play the Daily Drive seven days in a row.', icon: 'flame', earned: (_r, t) => t.dailyStreak >= 7 },
   { id: 'trial20', name: 'Speed Reader', description: 'Drive 20 words in one Time Trial.', icon: 'nitro', earned: (r) => r.mode === 'timeTrial' && r.words.length >= 20 },
+  { id: 'journal100', name: 'Card Catalogue', description: 'Collect 100 different words in your journal.', icon: 'dictionary', earned: (_r, t) => t.journalWords >= 100 },
+  { id: 'alphabet', name: 'Alphabet Soup', description: 'Collect words starting with 20 different letters.', icon: 'star', earned: (_r, t) => t.journalLetters >= 20 },
   { id: 'words500', name: 'Well Read', description: 'Drive 500 words in total.', icon: 'trophy', earned: (_r, t) => t.totalWords >= 500 },
 ];
 
