@@ -23,7 +23,7 @@ describe('scoring', () => {
   it('adds first-try and perfect bonuses', () => {
     const s = scoreAnswer({ ...base, word: 'mouse', firstAttempt: true, timeLeftMs: 15000 });
     expect(s.lines.map((l) => l.label)).toEqual(expect.arrayContaining(['First try', 'Perfect!']));
-    expect(s.subtotal).toBe(20 + 15 + 25 + 15);
+    expect(s.subtotal).toBe(20 + 15 + 25 + 7);
     const hinted = scoreAnswer({ ...base, word: 'mouse', firstAttempt: true, usedHint: true, timeLeftMs: 15000 });
     expect(hinted.lines.some((l) => l.label === 'Perfect!')).toBe(false);
   });

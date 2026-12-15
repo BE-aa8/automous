@@ -5,7 +5,7 @@ import { getFloorDifficulty, BOSS_DIFFICULTY } from '../game/config/difficulty';
 import { createRng } from '../utils/rng';
 import { describeConstraint } from '../game/challenges/describe';
 
-it.skipIf(!process.env.STATS)('prints generator stats', async () => {
+it.skipIf(!(globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.STATS)('prints generator stats', async () => {
   const dict = await testDictionary();
   for (const floor of [1, 2, 3, 4, 5, 6]) {
     const rng = createRng(floor * 99);

@@ -60,7 +60,8 @@ export function scoreAnswer(input: ScoreInput): ScoreBreakdown {
   if (input.firstAttempt) lines.push({ label: 'First try', points: SCORING.firstAttemptBonus });
   if (isPerfect(input)) lines.push({ label: 'Perfect!', points: SCORING.perfectBonus });
   const seconds = Math.floor(Math.max(0, input.timeLeftMs) / 1000);
-  if (seconds > 0) lines.push({ label: `Time left (${seconds}s)`, points: seconds * SCORING.pointsPerSecondLeft });
+  const timePoints = Math.floor(seconds / SCORING.secondsPerTimePoint);
+  if (timePoints > 0) lines.push({ label: `Speedy (${seconds}s left)`, points: timePoints });
 
   const subtotal = lines.reduce((sum, l) => sum + l.points, 0);
   const multiplier = comboMultiplier(input.streak);

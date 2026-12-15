@@ -12,8 +12,8 @@ export const SCORING = {
   perfectBonus: 25,
   /** A perfect challenge: first try, no hint, at least this share of the clock left. */
   perfectTimeShare: 0.5,
-  /** Points for each full second left on the clock. */
-  pointsPerSecondLeft: 1,
+  /** A small speed bonus: points per full two seconds left on the clock. */
+  secondsPerTimePoint: 2,
   maxMultiplier: 5,
   /** Streak length needed per +1x multiplier. */
   streakPerMultiplier: 2,
