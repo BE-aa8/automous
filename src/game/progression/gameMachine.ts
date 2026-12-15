@@ -463,8 +463,12 @@ function fuseOut(state: GameState, r: RunState, fx: Effect[], emit: (e: GameEven
 }
 
 function handleTimeout(state: GameState, r: RunState, fx: Effect[], emit: (e: GameEvent) => void): GameState {
-  if (r.mode === 'timeTrial') return fuseOut(state, r, fx, emit);
   addTrail(r, 'missed');
+  if (r.mode === 'timeTrial') {
+    // The fuse ran out mid-shelf: that shelf counts as missed, and the run ends.
+    r.stats = { ...r.stats, challengesFailed: r.stats.challengesFailed + 1 };
+    return fuseOut(state, r, fx, emit);
+  }
   const shielded = loseHeart(r, emit);
   breakCombo(r, emit);
   r.floorStats = { ...r.floorStats, mistakes: r.floorStats.mistakes + 1 };

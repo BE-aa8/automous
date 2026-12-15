@@ -118,9 +118,19 @@ describe('Time Trial', () => {
     h.dispatch({ type: 'TICK', dtMs: 999_999 });
     expect(h.state.phase).toBe('CHALLENGE_FAILURE');
     expect(h.state.run!.hearts).toBe(3);
+    expect(h.state.run!.stats.trail.map((t) => t.mark)).toEqual(['missed']);
+    expect(h.state.run!.stats.challengesFailed).toBe(1);
     h.advance();
     expect(h.state.phase).toBe('GAME_OVER');
     expect(h.effects.some((e) => e.type === 'runEnded')).toBe(true);
+  });
+
+  it('a skip that empties the fuse marks the shelf once', async () => {
+    const h = await harness();
+    h.dispatch({ type: 'TICK', dtMs: TIME_TRIAL.startMs - 1000 });
+    h.dispatch({ type: 'SKIP' });
+    expect(h.state.phase).toBe('CHALLENGE_FAILURE');
+    expect(h.state.run!.stats.trail.map((t) => t.mark)).toEqual(['missed']);
   });
 
   it('a perfect floor tops up the fuse instead of healing', async () => {
