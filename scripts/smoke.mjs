@@ -1,6 +1,7 @@
 // End-to-end smoke test: serves the production build and drives the real UI
 // in headless Chromium, on a desktop and a phone viewport. Fails on any page
-// error or on a screen that doesn't appear.
+// error or on a screen that doesn't appear. The last scenario reloads with the
+// network off to check the service worker's offline copy.
 //
 //   npm run build && npm run smoke
 //
@@ -122,6 +123,28 @@ async function timeTrialFlow(page) {
   await page.waitForSelector('.results-screen:has-text("fuse burned out")');
 }
 
+// After one visit the service worker has cached the whole game, dictionary
+// included: reload with the network off and play a shelf.
+async function offlineFlow(page) {
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  const cached = await page.evaluate(async () => {
+    const urls = [];
+    for (const key of await caches.keys()) for (const req of await (await caches.open(key)).keys()) urls.push(req.url);
+    return urls;
+  });
+  for (const part of ['tier1', 'tier2', 'tier3', 'phaser', 'manifest.webmanifest']) {
+    if (!cached.some((u) => u.includes(part))) throw new Error(`${part} is not in the offline cache`);
+  }
+  await page.context().setOffline(true);
+  await page.reload();
+  await page.waitForSelector('.mode-btn', { timeout: 15000 });
+  await page.click('.mode-btn:has-text("Library Run")');
+  await page.click('.tutorial button:has-text("Skip")');
+  await waitPhase(page, 'PLAYING');
+  await solveCurrent(page);
+  await waitPhase(page, 'CHALLENGE_SUCCESS');
+}
+
 async function settingsFlow(page) {
   await page.click('button:has-text("Settings")');
   await page.waitForSelector('[role="dialog"][aria-label="Settings"]');
@@ -139,6 +162,7 @@ for (const [label, opts] of [
   await scenario(`${label}: time trial`, opts, timeTrialFlow);
   await scenario(`${label}: settings`, opts, settingsFlow);
 }
+await scenario('desktop: offline replay', { viewport: { width: 1280, height: 800 } }, offlineFlow);
 
 await browser.close();
 await new Promise((resolve) => server.httpServer.close(resolve));

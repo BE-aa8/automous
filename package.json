@@ -12,7 +12,8 @@
     "test:watch": "vitest",
     "typecheck": "tsc -b --noEmit",
     "build:dictionary": "node scripts/build-dictionary.mjs",
-    "smoke": "node scripts/smoke.mjs"
+    "smoke": "node scripts/smoke.mjs",
+    "icons": "vite-node scripts/icons.ts"
   },
   "dependencies": {
     "@fontsource/nunito": "^5.3.1",
