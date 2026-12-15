@@ -34,6 +34,8 @@ export class GameEngine {
   private lastTick = 0;
   /** Cars unlocked by the most recent run (shown on the results screen). */
   lastUnlocks: CarColor[] = [];
+  /** Stamps earned by the most recent run. */
+  lastStamps: string[] = [];
 
   constructor(private readonly dict: Dictionary) {
     this.save = loadSave();
@@ -138,7 +140,7 @@ export class GameEngine {
     // On quit the state has already been reset, so use the last run we saw.
     const run = this.state.run ?? this.lastRun;
     if (!run) return;
-    const { save, newRecords, unlocked } = recordRun(this.save, {
+    const { save, newRecords, unlocked, stamps } = recordRun(this.save, {
       mode: run.mode,
       score: run.score,
       highestFloor: run.stats.highestFloor,
@@ -149,8 +151,12 @@ export class GameEngine {
       dailyKey: run.dailyKey,
       trail: run.stats.trail,
       hearts: run.hearts,
+      itemsUsed: run.stats.itemsUsed,
+      perfectFloors: run.stats.perfectFloors,
+      today: dateKey(),
     });
     this.lastUnlocks = unlocked;
+    this.lastStamps = stamps;
     this.updateSave(save);
     if (!quit) this.dispatch({ type: 'RECORDS_UPDATED', newRecords });
   }

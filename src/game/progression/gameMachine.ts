@@ -360,7 +360,7 @@ export function createRun(
     feedback: null,
     floorStats: { points: 0, words: [], mistakes: 0 },
     floorSummary: null,
-    stats: { words: [], bestWord: null, longestWord: '', bestCombo: 0, challengesFailed: 0, highestFloor: 1, reachedBoss: false, trail: [] },
+    stats: { words: [], bestWord: null, longestWord: '', bestCombo: 0, challengesFailed: 0, highestFloor: 1, reachedBoss: false, trail: [], itemsUsed: 0, perfectFloors: 0 },
     usedKeys: [],
     usedSeeds: [],
     newRecords: [],
@@ -658,6 +658,7 @@ function handleItem(state: GameState, r: RunState, item: ItemId, emit: (e: GameE
       break;
   }
   r.items = { ...r.items, [item]: r.items[item] - 1 };
+  r.stats = { ...r.stats, itemsUsed: r.stats.itemsUsed + 1 };
   emit({ name: 'itemUsed', item });
   return { ...state, run: r };
 }
@@ -710,6 +711,7 @@ function nextChallenge(state: GameState, r: RunState, ctx: MachineContext, emit:
 
 function completeFloor(r: RunState): FloorSummary {
   const perfect = r.floorStats.mistakes === 0;
+  if (perfect) r.stats = { ...r.stats, perfectFloors: r.stats.perfectFloors + 1 };
   const bonusLines = floorClearBonus(r.floor, perfect);
   const bonus = bonusLines.reduce((s, l) => s + l.points, 0);
   r.score += bonus;

@@ -65,6 +65,8 @@ export interface RunStats {
   highestFloor: number;
   reachedBoss: boolean;
   trail: TrailEntry[];
+  itemsUsed: number;
+  perfectFloors: number;
 }
 
 export interface RunState {

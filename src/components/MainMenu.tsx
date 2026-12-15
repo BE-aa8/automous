@@ -6,12 +6,13 @@ import { CAR_COLORS } from '../game/art/characters';
 import { PixelIcon } from './PixelIcon';
 import { Modal } from './Overlays';
 import { DailyCard } from './DailyCard';
+import { StampCard } from './Stamps';
 
 export function MainMenu({ onSettings, onPlay }: { onSettings: () => void; onPlay: (mode: ModeId) => void }) {
   const engine = useEngine();
   const save = useSave();
   const stageRef = useStageRect('menu');
-  const [panel, setPanel] = useState<'none' | 'garage' | 'credits' | 'stats'>('none');
+  const [panel, setPanel] = useState<'none' | 'garage' | 'credits' | 'stats' | 'stamps'>('none');
 
   return (
     <div className="menu-screen">
@@ -61,6 +62,9 @@ export function MainMenu({ onSettings, onPlay }: { onSettings: () => void; onPla
           </button>
           <button className="btn small" onClick={() => setPanel('stats')}>
             Records
+          </button>
+          <button className="btn small" onClick={() => setPanel('stamps')}>
+            Stamps
           </button>
           <button className="btn small" onClick={onSettings}>
             <PixelIcon name="gear" size={16} /> Settings
@@ -158,6 +162,18 @@ export function MainMenu({ onSettings, onPlay }: { onSettings: () => void; onPla
               <dd>{save.bestWord ? `${save.bestWord.word.toUpperCase()} (+${save.bestWord.points})` : '—'}</dd>
             </div>
           </dl>
+          <div className="modal-actions">
+            <button className="btn primary" autoFocus onClick={() => setPanel('none')}>
+              Back
+            </button>
+          </div>
+        </Modal>
+      )}
+
+      {panel === 'stamps' && (
+        <Modal label="Library card stamps" className="stamps-modal">
+          <h2>Library Card</h2>
+          <StampCard owned={save.stamps} />
           <div className="modal-actions">
             <button className="btn primary" autoFocus onClick={() => setPanel('none')}>
               Back

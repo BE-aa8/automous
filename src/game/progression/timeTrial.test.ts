@@ -68,6 +68,7 @@ describe('Time Trial', () => {
     expect(h.state.run!.timeLeftMs).toBeLessThanOrEqual(TIME_TRIAL.capMs);
     h.dispatch({ type: 'USE_ITEM', item: 'coffee' });
     expect(h.state.run!.timeLeftMs).toBeLessThanOrEqual(TIME_TRIAL.capMs);
+    expect(h.state.run!.stats.itemsUsed).toBe(1);
   });
 
   it('skipping costs fuse, breaks the combo and moves on without losing hearts', async () => {
@@ -134,6 +135,7 @@ describe('Time Trial', () => {
     expect(summary.perfect).toBe(true);
     expect(summary.healed).toBe(false);
     expect(summary.fuelMs).toBeGreaterThan(0);
+    expect(h.state.run!.stats.perfectFloors).toBe(1);
     h.dispatch({ type: 'CONTINUE_FLOOR' });
     expect(h.state.run!.floor).toBe(2);
   });

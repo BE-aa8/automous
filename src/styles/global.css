@@ -492,6 +492,87 @@ h2 {
   color: var(--green);
   text-align: center;
 }
+/* Library-card stamps */
+.stamp-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+  gap: 8px;
+}
+.stamps-modal .stamp-list {
+  max-height: min(60vh, 520px);
+  overflow-y: auto;
+  padding-right: 4px;
+}
+.stamp {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  padding: 6px 8px;
+  border: 2px dashed rgba(43, 27, 23, 0.35);
+  border-radius: 6px;
+}
+.stamp-seal {
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 3px double var(--ink-soft);
+  background: var(--parchment-d);
+}
+.stamp.earned .stamp-seal {
+  border-color: #8a2a22;
+  background: #f1c6b8;
+  transform: rotate(-8deg);
+}
+.stamp.locked .stamp-seal {
+  filter: grayscale(1);
+  opacity: 0.45;
+}
+.stamp-text {
+  display: grid;
+  line-height: 1.25;
+}
+.stamp-name {
+  font-family: var(--pixel);
+  font-size: 1rem;
+}
+.stamp.locked .stamp-name {
+  color: var(--ink-soft);
+}
+.stamp-desc {
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+.stamp-date {
+  font-size: 0.72rem;
+  color: #8a2a22;
+  font-weight: 800;
+}
+.stamp.fresh .stamp-seal {
+  animation: stamp-in 420ms cubic-bezier(0.2, 1.6, 0.5, 1) both;
+}
+@keyframes stamp-in {
+  0% {
+    transform: scale(2.2) rotate(-30deg);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1) rotate(-8deg);
+    opacity: 1;
+  }
+}
+.new-stamps {
+  margin-top: 10px;
+}
+.new-stamps .label {
+  font-family: var(--pixel);
+  color: #8a2a22;
+}
 .coming-soon {
   text-align: center;
   font-size: 0.8rem;

@@ -1,6 +1,7 @@
 import type { ModeId } from '../../game/progression/modes';
 import type { TrailMark } from '../../types/game';
 import { daysBetween } from '../../utils/daily';
+import { newStamps, STAMP_IDS } from '../../game/progression/stamps';
 
 /** Everything persisted in localStorage. Versioned so it can be migrated. */
 export interface ModeRecords {
@@ -60,6 +61,8 @@ export interface SaveData {
   unlockedCars: CarColor[];
   tutorialSeen: boolean;
   daily: DailyRecords;
+  /** Earned library-card stamps: id -> date key earned. */
+  stamps: Record<string, string>;
   settings: Settings;
 }
 
@@ -105,6 +108,7 @@ export function defaultSave(): SaveData {
     unlockedCars: ['red'],
     tutorialSeen: false,
     daily: emptyDaily(),
+    stamps: {},
     settings: defaultSettings(),
   };
 }
@@ -142,6 +146,7 @@ export function sanitizeSave(raw: unknown): SaveData {
       : ['red'],
     tutorialSeen: bool(o.tutorialSeen, false),
     daily: sanitizeDaily(o.daily),
+    stamps: sanitizeStamps(o.stamps),
     settings: {
       sfxVolume: num(s.sfxVolume, d.settings.sfxVolume, 0, 1),
       musicVolume: num(s.musicVolume, d.settings.musicVolume, 0, 1),
@@ -187,6 +192,15 @@ function sanitizeDaily(raw: unknown): DailyRecords {
     cleared: num(o.cleared, 0),
     results,
   };
+}
+
+function sanitizeStamps(raw: unknown): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (!raw || typeof raw !== 'object') return out;
+  for (const [id, when] of Object.entries(raw as Record<string, unknown>)) {
+    if (STAMP_IDS.includes(id) && typeof when === 'string' && (when === '' || DATE_KEY.test(when))) out[id] = when;
+  }
+  return out;
 }
 
 const MARK_CHAR: Record<TrailMark, string> = { clean: 'c', solved: 's', missed: 'm' };
@@ -250,6 +264,10 @@ export interface RunSummary {
   dailyKey?: string | null;
   trail?: { floor: number; mark: TrailMark }[];
   hearts?: number;
+  itemsUsed?: number;
+  perfectFloors?: number;
+  /** Date key used to stamp newly earned stamps (defaults to the daily key or ''). */
+  today?: string;
   score: number;
   highestFloor: number;
   words: { word: string; points: number }[];
@@ -282,7 +300,10 @@ export const CAR_UNLOCKS: readonly CarUnlock[] = [
 
 /** Merges a finished run into the save. Returns the new save, the records
  * that were broken, and any newly unlocked cosmetics. */
-export function recordRun(save: SaveData, run: RunSummary): { save: SaveData; newRecords: RecordKey[]; unlocked: CarColor[] } {
+export function recordRun(
+  save: SaveData,
+  run: RunSummary,
+): { save: SaveData; newRecords: RecordKey[]; unlocked: CarColor[]; stamps: string[] } {
   const next: SaveData = structuredClone(save);
   const newRecords: RecordKey[] = [];
   // A day's Daily Drive is only ever scored once, whatever the caller says.
@@ -327,7 +348,26 @@ export function recordRun(save: SaveData, run: RunSummary): { save: SaveData; ne
   if (run.highestFloor >= 3) unlock('mint');
   if (run.mode === 'endless' && run.highestFloor >= 7) unlock('midnight');
   if (run.victory && run.mode === 'library') unlock('gold');
-  return { save: next, newRecords, unlocked };
+
+  const today = run.today ?? run.dailyKey ?? '';
+  const stamps = newStamps(
+    {
+      mode: run.mode,
+      practice: !!run.practice,
+      victory: run.victory,
+      hearts: run.hearts ?? 0,
+      highestFloor: run.highestFloor,
+      bestCombo: run.bestCombo,
+      words: run.words,
+      trail: run.trail ?? [],
+      itemsUsed: run.itemsUsed ?? 0,
+      perfectFloors: run.perfectFloors ?? 0,
+    },
+    { totalWords: next.totalWords, dailyStreak: next.daily.streak },
+    next.stamps,
+  );
+  for (const id of stamps) next.stamps[id] = today;
+  return { save: next, newRecords, unlocked, stamps };
 }
 
 /** Folds an official daily result into the daily records. Returns true when

@@ -77,6 +77,14 @@ tiles and an on-screen keyboard (configurable in Settings).
   The run ends when the fuse burns out. Tuning lives in
   `src/game/config/timeTrial.ts`.
 
+### Library-card stamps
+
+Seventeen stamps (achievements) are earned through play, such as a word with a
+rare letter, a ×5 combo, a spotless floor, beating the Head Librarian without
+losing a heart, or a seven-day Daily Drive streak. They're checked at the end
+of each run (`src/game/progression/stamps.ts`), shown on the results screen,
+and collected on the Library Card (Stamps on the main menu).
+
 ## Architecture
 
 ```

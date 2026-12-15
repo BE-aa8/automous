@@ -3,6 +3,7 @@ import { useEngine, useGame, useSave, useStageRect } from '../hooks/useGame';
 import { CAR_UNLOCKS, liveDailyStreak, type RecordKey } from '../services/storage/storage';
 import { dailyNumber } from '../utils/daily';
 import { TrailGrid } from './TrailGrid';
+import { Stamp } from './Stamps';
 import { buildShareText, shareText } from '../utils/share';
 import { floorDisplayName } from '../game/config/floors';
 import { PixelIcon } from './PixelIcon';
@@ -104,6 +105,16 @@ export function ResultsScreen({ victory, onRetry }: { victory: boolean; onRetry:
             <dd>{stats.challengesFailed}</dd>
           </div>
         </dl>
+        {engine.lastStamps.length > 0 && (
+          <div className="new-stamps">
+            <div className="label">New stamp{engine.lastStamps.length > 1 ? 's' : ''} on your library card!</div>
+            <ul className="stamp-list compact">
+              {engine.lastStamps.map((id) => (
+                <Stamp key={id} id={id} earned="" fresh />
+              ))}
+            </ul>
+          </div>
+        )}
         {unlocks.length > 0 && (
           <div className="unlock-note">
             <PixelIcon name="trophy" size={22} /> New car unlocked: <b>{unlocks.map((u) => u.label).join(', ')}</b> — pick it in the Garage!
