@@ -157,5 +157,9 @@ Settings → Reset saved data clears everything except your settings.
   game engine for debugging and automated playtests.
 - CI (GitHub Actions) runs the typecheck, unit tests, build and the smoke test on
   every push.
-- `STATS=1 npx vitest run src/test/stats.test.ts` prints generator statistics
-  (solution counts and timing per floor).
+- `STATS=1 npx vitest run src/test/stats.test.ts` prints sample challenges per floor.
+- `BALANCE=1 npx vitest run src/test/balance.test.ts` prints a balance report:
+  per floor and challenge kind, the timer, how many answers are very common
+  words, the shortest answer, seconds to spare after typing it, and generation
+  time. Each floor's `minCommon` setting in `src/game/config/difficulty.ts`
+  guarantees a minimum number of very common answers.

@@ -35,6 +35,9 @@ export interface FloorDifficulty {
   kindWeights: Record<ChallengeKind, number>;
   /** 1 = only very common words count as fair; 2 = common words too. */
   fairTier: 1 | 2;
+  /** At least this many answers must be very common (tier-1) words, so a
+   * shelf is never only solvable with vocabulary most players lack. */
+  minCommon: number;
   rareLetterChance: number;
   letterBank: {
     seedLength: Range;
@@ -71,6 +74,7 @@ export const FLOOR_DIFFICULTY: readonly FloorDifficulty[] = [
     perRuleBonusSeconds: 0,
     kindWeights: { letterBank: 5, rules: 4, pattern: 0 },
     fairTier: 1,
+    minCommon: 2,
     rareLetterChance: 0,
     letterBank: {
       seedLength: [4, 4],
@@ -96,6 +100,7 @@ export const FLOOR_DIFFICULTY: readonly FloorDifficulty[] = [
     perRuleBonusSeconds: 2,
     kindWeights: { letterBank: 4, rules: 4, pattern: 2 },
     fairTier: 1,
+    minCommon: 3,
     rareLetterChance: 0.15,
     letterBank: {
       seedLength: [5, 5],
@@ -130,6 +135,7 @@ export const FLOOR_DIFFICULTY: readonly FloorDifficulty[] = [
     perRuleBonusSeconds: 2,
     kindWeights: { letterBank: 4, rules: 4, pattern: 2 },
     fairTier: 2,
+    minCommon: 4,
     rareLetterChance: 0.25,
     letterBank: {
       seedLength: [6, 7],
@@ -167,6 +173,7 @@ export const FLOOR_DIFFICULTY: readonly FloorDifficulty[] = [
     perRuleBonusSeconds: 2,
     kindWeights: { letterBank: 4, rules: 4, pattern: 2 },
     fairTier: 2,
+    minCommon: 3,
     rareLetterChance: 0.5,
     letterBank: {
       seedLength: [7, 7],
@@ -204,6 +211,7 @@ export const FLOOR_DIFFICULTY: readonly FloorDifficulty[] = [
     perRuleBonusSeconds: 2,
     kindWeights: { letterBank: 4, rules: 4, pattern: 2 },
     fairTier: 2,
+    minCommon: 2,
     rareLetterChance: 0.6,
     letterBank: {
       seedLength: [7, 8],
@@ -243,6 +251,7 @@ export const BOSS_DIFFICULTY = {
   stageKinds: ['letterBank', 'rules', 'pattern'] as const satisfies readonly ChallengeKind[],
   base: {
     ...FLOOR_DIFFICULTY[4],
+    minCommon: 2,
     rareLetterChance: 0.9,
     letterBank: { ...FLOOR_DIFFICULTY[4].letterBank, seedLength: [8, 9], minLengthBelowSeed: [1, 1], absoluteMinLength: 7, extraRuleChance: 1, solutions: [2, 15] },
     rules: { ...FLOOR_DIFFICULTY[4].rules, seedLength: [7, 9], restrictions: [3, 4], solutions: [2, 15] },

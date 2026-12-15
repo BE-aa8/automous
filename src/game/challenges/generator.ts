@@ -52,6 +52,7 @@ const MAX_ATTEMPTS = 160;
 export function generateChallenge(opts: GenerateOptions): Challenge {
   const { difficulty: cfg, rng, dict } = opts;
   const pool = fairPool(dict, cfg.fairTier);
+  const commonPool = fairPool(dict, 1);
   let best: { cand: Candidate; solutions: FairWord[]; distance: number } | null = null;
 
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
@@ -65,7 +66,12 @@ export function generateChallenge(opts: GenerateOptions): Challenge {
     const solutions = findSolutions(pool, cand.constraints, hi + 1);
     if (solutions.length === 0) continue; // defensive: seed should always solve it
     const n = solutions.length;
-    const distance = n < lo ? (lo - n) / lo : n > hi ? (n - hi) / hi : 0;
+    let distance = n < lo ? (lo - n) / lo : n > hi ? (n - hi) / hi : 0;
+    // Too few answers a typical player knows outweighs any count mismatch.
+    if (cfg.minCommon > 0) {
+      const common = cfg.fairTier === 1 ? Math.min(n, cfg.minCommon) : findSolutions(commonPool, cand.constraints, cfg.minCommon).length;
+      if (common < cfg.minCommon) distance += 1 + (cfg.minCommon - common) / cfg.minCommon;
+    }
     if (!best || distance < best.distance) best = { cand, solutions, distance };
     if (distance === 0) break;
   }
