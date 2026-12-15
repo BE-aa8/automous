@@ -1,0 +1,32 @@
+{
+  "name": "automous",
+  "private": true,
+  "version": "1.0.0",
+  "description": "A cozy arcade word game: a tiny mouse drives a tiny car up an enormous library.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc -b --noEmit",
+    "build:dictionary": "node scripts/build-dictionary.mjs"
+  },
+  "dependencies": {
+    "@fontsource/nunito": "^5.3.1",
+    "@fontsource/pixelify-sans": "^5.3.1",
+    "phaser": "^3.90.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^5.2.0",
+    "typescript": "~5.9.0",
+    "vite": "^7.3.8",
+    "vitest": "^3.2.7",
+    "wordlist-english": "^1.2.1"
+  }
+}

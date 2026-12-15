@@ -1,0 +1,104 @@
+import type { Challenge } from './challenge';
+import type { ScoreBreakdown, ScoreLine } from '../game/scoring/score';
+import type { ModeId } from '../game/progression/modes';
+
+export type Phase =
+  | 'MAIN_MENU'
+  | 'TUTORIAL'
+  | 'PLAYING'
+  | 'CHALLENGE_SUCCESS'
+  | 'CHALLENGE_FAILURE'
+  | 'FLOOR_TRANSITION'
+  | 'BOSS_INTRO'
+  | 'BOSS_CHALLENGE'
+  | 'GAME_OVER'
+  | 'VICTORY'
+  | 'PAUSED';
+
+export type ItemId = 'coffee' | 'dictionary' | 'bookmark' | 'nitro';
+export const ITEM_IDS: readonly ItemId[] = ['coffee', 'dictionary', 'bookmark', 'nitro'];
+
+export type FeedbackTone = 'info' | 'warn' | 'bad' | 'good';
+export interface Feedback {
+  id: number;
+  tone: FeedbackTone;
+  text: string;
+}
+
+export interface SolvedWord {
+  word: string;
+  points: number;
+  floor: number;
+}
+
+export type ChallengeResult =
+  | { kind: 'success'; breakdown: ScoreBreakdown; itemEarned: ItemId | null }
+  | { kind: 'failure'; reason: 'timeout' | 'out_of_hearts'; message: string; samples: string[]; shielded: boolean };
+
+export interface FloorSummary {
+  floor: number;
+  points: number;
+  words: string[];
+  mistakes: number;
+  perfect: boolean;
+  bonusLines: ScoreLine[];
+  reward: ItemId | null;
+  healed: boolean;
+}
+
+export interface RunStats {
+  words: SolvedWord[];
+  bestWord: SolvedWord | null;
+  longestWord: string;
+  bestCombo: number;
+  challengesFailed: number;
+  highestFloor: number;
+  reachedBoss: boolean;
+}
+
+export interface RunState {
+  mode: ModeId;
+  seed: number;
+  rngState: number;
+  floor: number;
+  /** 1..5 within the current floor. */
+  challengeNumber: number;
+  inBoss: boolean;
+  bossStage: number;
+  challenge: Challenge | null;
+  challengeSerial: number;
+  timeLeftMs: number;
+  hearts: number;
+  maxHearts: number;
+  score: number;
+  streak: number;
+  items: Record<ItemId, number>;
+  shield: boolean;
+  nitroArmed: boolean;
+  // Current answer
+  answer: string;
+  /** Tile ids picked, in order, for letter-bank challenges. */
+  picks: number[];
+  /** Display order of tile ids (shuffle changes this). */
+  tileOrder: number[];
+  // Per-challenge tracking
+  wrongAttempts: number;
+  invalidAttempts: number;
+  hintLevel: number;
+  hintWord: string;
+  lastResult: ChallengeResult | null;
+  feedback: Feedback | null;
+  floorStats: { points: number; words: string[]; mistakes: number };
+  floorSummary: FloorSummary | null;
+  stats: RunStats;
+  usedKeys: string[];
+  usedSeeds: string[];
+  /** Records broken this run; filled in by the engine after saving. */
+  newRecords: string[];
+}
+
+export interface GameState {
+  phase: Phase;
+  pausedFrom: Phase | null;
+  run: RunState | null;
+}
