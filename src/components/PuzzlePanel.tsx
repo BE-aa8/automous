@@ -26,7 +26,7 @@ export function PuzzlePanel() {
   const stars = 1 + Math.round(challenge.difficulty * 4);
 
   return (
-    <section className={`puzzle book ${challenge.isBoss ? 'boss' : ''}`} aria-live="polite">
+    <section className={`puzzle book ${challenge.isBoss ? 'boss' : ''}`} aria-label="Puzzle">
       <div className="puzzle-head">
         <span className="kind-tag">{challenge.title}</span>
         <span className="difficulty" aria-label={`Difficulty ${stars} of 5`}>
@@ -51,7 +51,7 @@ const RuleList = memo(function RuleList({ constraints }: { constraints: Constrai
   const shown = constraints.filter((c) => c.type !== 'bank' && c.type !== 'pattern');
   if (!shown.length) return null;
   return (
-    <ul className="rules">
+    <ul className="rules" aria-label="Rules">
       {shown.map((c, i) => {
         const status = liveStatus(answer, c);
         return (
@@ -60,6 +60,7 @@ const RuleList = memo(function RuleList({ constraints }: { constraints: Constrai
               {status === 'ok' ? '✓' : status === 'fail' ? '✗' : '•'}
             </span>
             {describeConstraint(c)}
+            {status !== 'pending' && <span className="sr-only">{status === 'ok' ? ' (met)' : ' (broken)'}</span>}
           </li>
         );
       })}
@@ -90,6 +91,10 @@ function LetterTiles() {
             onPointerDown={(e) => {
               e.preventDefault();
               engine.dispatch({ type: 'PICK_TILE', tileId: id });
+            }}
+            onClick={(e) => {
+              // Keyboard activation (Space on a focused tile) has no pointer event.
+              if (e.detail === 0) engine.dispatch({ type: 'PICK_TILE', tileId: id });
             }}
           >
             {t.letter.toUpperCase()}
@@ -127,6 +132,7 @@ function AnswerDisplay() {
           for (let i = answer.length; i > idx; i--) engine.dispatch({ type: 'BACKSPACE' });
         }
       }}
+      role="group"
       aria-label={answer ? `Your word: ${answer.toUpperCase()}` : 'Your word is empty'}
     >
       {Array.from({ length: slots }, (_, i) => {
@@ -204,6 +210,7 @@ function OnScreenKeyboard() {
                 e.preventDefault();
                 press(l);
               }}
+              onClick={(e) => e.detail === 0 && press(l)}
             >
               {l.toUpperCase()}
             </button>
@@ -216,6 +223,7 @@ function OnScreenKeyboard() {
                 e.preventDefault();
                 engine.dispatch({ type: 'BACKSPACE' });
               }}
+              onClick={(e) => e.detail === 0 && engine.dispatch({ type: 'BACKSPACE' })}
             >
               ⌫
             </button>

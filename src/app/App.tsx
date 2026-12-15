@@ -11,6 +11,7 @@ import { PlayScreen } from '../components/PlayScreen';
 import { BossIntroOverlay, FloorBanner, FloorCompleteOverlay, PauseOverlay, TutorialOverlay } from '../components/Overlays';
 import { ResultsScreen } from '../components/ResultsScreen';
 import { SettingsModal } from '../components/SettingsModal';
+import { Announcer } from '../components/Announcer';
 import type { ModeId } from '../game/progression/modes';
 
 export function App() {
@@ -120,6 +121,7 @@ function Game() {
         {phase === 'BOSS_INTRO' && <BossIntroOverlay />}
         {(phase === 'GAME_OVER' || phase === 'VICTORY') && <ResultsScreen victory={phase === 'VICTORY'} onRetry={retry} />}
         <FloorBanner />
+        <Announcer />
         {settingsOpen && <SettingsModal onClose={() => setSettingsOpen(false)} />}
       </div>
     </div>

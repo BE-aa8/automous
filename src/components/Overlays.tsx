@@ -1,14 +1,42 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useEngine, useGame, useGameEvent } from '../hooks/useGame';
 import { floorDisplayName, themeForFloor } from '../game/config/floors';
 import { ITEM_INFO } from './items';
 import { PixelIcon } from './PixelIcon';
 import { getMode } from '../game/progression/modes';
 
+const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"]), summary';
+
 export function Modal({ children, className = '', label }: { children: React.ReactNode; className?: string; label: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  // Keep keyboard focus inside the dialog, and hand it back when it closes.
+  useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null;
+    const node = ref.current;
+    if (node && !node.contains(document.activeElement)) node.querySelector<HTMLElement>(FOCUSABLE)?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Tab' || !node) return;
+      const items = [...node.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => el.offsetParent !== null);
+      if (!items.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (document.activeElement === last || !node.contains(document.activeElement))) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      if (opener && document.contains(opener)) opener.focus();
+    };
+  }, []);
   return (
     <div className="modal-backdrop">
-      <div className={`modal book ${className}`} role="dialog" aria-modal="true" aria-label={label}>
+      <div ref={ref} className={`modal book ${className}`} role="dialog" aria-modal="true" aria-label={label}>
         {children}
       </div>
     </div>

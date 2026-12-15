@@ -35,6 +35,9 @@ export function useKeyboard(enabled: boolean, onRetry: () => void) {
         return;
       }
       if (e.repeat) return;
+      // Outside play, a focused button handles its own Enter/Space: tabbing to
+      // "Quit to menu" and pressing Enter must quit, not run the screen default.
+      if ((key === 'Enter' || key === ' ') && target?.closest('button, a, summary')) return;
       if (phase === 'PAUSED' && (key === 'Escape' || key === 'Enter')) d({ type: 'RESUME' });
       else if (phase === 'TUTORIAL' && (key === 'Enter' || key === ' ')) engine.dismissTutorial();
       else if (phase === 'FLOOR_TRANSITION' && key === 'Enter') d({ type: 'CONTINUE_FLOOR' });
