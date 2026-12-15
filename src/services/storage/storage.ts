@@ -19,6 +19,8 @@ export interface Settings {
   sfxEnabled: boolean;
   musicEnabled: boolean;
   reducedMotion: boolean;
+  /** Blue/orange in place of green/red, for red-green colour blindness. */
+  colorblind: boolean;
   onScreenKeyboard: OnScreenKeyboard;
   carColor: CarColor;
 }
@@ -92,6 +94,7 @@ export function defaultSettings(): Settings {
     sfxEnabled: true,
     musicEnabled: true,
     reducedMotion: prefersReduced,
+    colorblind: false,
     onScreenKeyboard: 'auto',
     carColor: 'red',
   };
@@ -157,6 +160,7 @@ export function sanitizeSave(raw: unknown): SaveData {
       sfxEnabled: bool(s.sfxEnabled, d.settings.sfxEnabled),
       musicEnabled: bool(s.musicEnabled, d.settings.musicEnabled),
       reducedMotion: bool(s.reducedMotion, d.settings.reducedMotion),
+      colorblind: bool(s.colorblind, d.settings.colorblind),
       onScreenKeyboard: (['auto', 'always', 'never'] as const).includes(s.onScreenKeyboard as OnScreenKeyboard)
         ? (s.onScreenKeyboard as OnScreenKeyboard)
         : 'auto',

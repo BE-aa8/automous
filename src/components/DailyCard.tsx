@@ -53,7 +53,7 @@ export function DailyCard({ onPlay }: { onPlay: () => void }) {
 
   const share = async () => {
     if (!result) return;
-    const r = await shareText(buildDailyShareText(today, result, streak));
+    const r = await shareText(buildDailyShareText(today, result, streak, save.settings.colorblind ? 'colorblind' : 'standard'));
     setShared(r === 'copied' ? 'Copied!' : r === 'shared' ? 'Shared!' : 'Could not share');
     setTimeout(() => setShared(null), 2500);
   };

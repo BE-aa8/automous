@@ -3,27 +3,36 @@ import { getMode } from '../game/progression/modes';
 import { dailyNumber } from './daily';
 import { encodeTrail, type DailyResult } from '../services/storage/storage';
 
-const MARK_EMOJI: Record<string, string> = { c: '🟩', s: '🟨', m: '🟥' };
+export type SharePalette = 'standard' | 'colorblind';
+const MARK_EMOJI: Record<SharePalette, Record<string, string>> = {
+  standard: { c: '🟩', s: '🟨', m: '🟥' },
+  colorblind: { c: '🟦', s: '⬜', m: '🟧' },
+};
 export const TRAIL_LEGEND: Record<TrailMark, string> = {
   clean: 'First try, no hints',
   solved: 'Solved after a bump or hint',
   missed: 'Missed',
 };
 
-/** Emoji rows, one per floor: 🟩 clean, 🟨 solved with help, 🟥 missed. */
-export function trailEmoji(trail: string): string {
+/** Emoji rows, one per floor: 🟩 clean, 🟨 solved with help, 🟥 missed
+ * (🟦 ⬜ 🟧 with the colour-blind palette). */
+export function trailEmoji(trail: string, palette: SharePalette = 'standard'): string {
+  const marks = MARK_EMOJI[palette];
   return trail
     .split('|')
     .filter(Boolean)
-    .map((row) => [...row].map((c) => MARK_EMOJI[c] ?? '').join(''))
+    .map((row) => [...row].map((c) => marks[c] ?? '').join(''))
     .join('\n');
 }
 
 /** Spoiler-free Daily Drive card: puzzle number, grid and score. No words. */
-export function buildDailyShareText(key: string, result: Pick<DailyResult, 'score' | 'cleared' | 'trail' | 'hearts'>, streak = 0): string {
+export function buildDailyShareText(key: string, result: Pick<DailyResult, 'score' | 'cleared' | 'trail' | 'hearts'>,
+  streak = 0,
+  palette: SharePalette = 'standard',
+): string {
   const lines = [
     `AUTOMOUS Daily Drive #${dailyNumber(key)} 🐭🚗`,
-    trailEmoji(result.trail),
+    trailEmoji(result.trail, palette),
     `${result.cleared ? '🏁 Finished' : '💨 Stalled'} · ${result.score.toLocaleString()} pts · ${'❤'.repeat(result.hearts)}${'♡'.repeat(Math.max(0, 3 - result.hearts))}`,
   ];
   if (streak > 1) lines.push(`🔥 ${streak}-day streak`);
@@ -31,12 +40,13 @@ export function buildDailyShareText(key: string, result: Pick<DailyResult, 'scor
 }
 
 /** A short, spoiler-free score summary for sharing. */
-export function buildShareText(run: RunState, victory: boolean, streak = 0): string {
+export function buildShareText(run: RunState, victory: boolean, streak = 0, palette: SharePalette = 'standard'): string {
   if (run.mode === 'daily' && run.dailyKey) {
     const text = buildDailyShareText(
       run.dailyKey,
       { score: run.score, cleared: victory, trail: encodeTrail(run.stats.trail), hearts: run.hearts },
       run.practice ? 0 : streak,
+      palette,
     );
     return run.practice ? `${text}\n(practice replay)` : text;
   }

@@ -45,7 +45,7 @@ export function ResultsScreen({ victory, onRetry }: { victory: boolean; onRetry:
   }
 
   const share = async () => {
-    const r = await shareText(buildShareText(run, victory, streak));
+    const r = await shareText(buildShareText(run, victory, streak, save.settings.colorblind ? 'colorblind' : 'standard'));
     setShareState(r === 'copied' ? 'Copied to clipboard!' : r === 'shared' ? 'Shared!' : 'Could not share');
   };
 

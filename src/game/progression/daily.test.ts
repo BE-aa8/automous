@@ -91,6 +91,13 @@ describe('Daily Drive', () => {
     expect(text).toContain('4-day streak');
     expect(trailEmoji('')).toBe('');
   });
+
+  it('uses blue/white/orange squares with the colour-blind palette', () => {
+    expect(trailEmoji('csm|c', 'colorblind')).toBe('🟦⬜🟧\n🟦');
+    const text = buildDailyShareText('2026-12-15', { score: 10, cleared: false, trail: 'cm', hearts: 0 }, 0, 'colorblind');
+    expect(text).toContain('🟦🟧');
+    expect(text).not.toMatch(/🟩|🟥/u);
+  });
 });
 
 describe('Daily Drive records', () => {

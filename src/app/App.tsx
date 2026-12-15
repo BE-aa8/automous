@@ -62,7 +62,11 @@ function Game() {
   const engine = useEngine();
   const phase = useGame((s) => s.phase);
   const mode = useGame((s) => s.run?.mode ?? null);
-  const reducedMotion = useSave().settings.reducedMotion;
+  const { reducedMotion, colorblind } = useSave().settings;
+  useEffect(() => {
+    // On <html> so portaled modals pick up the palette too.
+    document.documentElement.classList.toggle('cb', colorblind);
+  }, [colorblind]);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [lastMode, setLastMode] = useState<ModeId>('library');
 

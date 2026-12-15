@@ -28,6 +28,30 @@
   color-scheme: light;
 }
 
+/* Colour-blind palette: blue for good, orange for bad (Okabe–Ito-ish). */
+:root.cb {
+  --green: #1f5f9e;
+  --green-l: #4a8cc9;
+  --red: #b85a00;
+  --red-l: #e8912e;
+}
+:root.cb .trail-cell.s {
+  background: var(--parchment-l);
+}
+:root.cb .rule.ok,
+:root.cb .feedback.good {
+  background: #d3e3f3;
+  color: #143f6b;
+}
+:root.cb .rule.fail,
+:root.cb .feedback.bad {
+  background: #f7d9b8;
+  color: #6b3300;
+}
+:root.cb .item-earned {
+  color: #143f6b;
+}
+
 * {
   box-sizing: border-box;
   /* Pixelify Sans' "fi" ligature reads like an "A" */

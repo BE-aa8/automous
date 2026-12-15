@@ -70,6 +70,7 @@ tiles and an on-screen keyboard (configurable in Settings).
   started the moment it begins, so reloading can't be used to retry; later runs are
   practice. Consecutive days build a streak, and Share copies a spoiler-free grid
   (🟩 first try, 🟨 solved with a bump or hint, 🟥 missed).
+  With the colour-blind palette on (Settings), the grid shares as 🟦 ⬜ 🟧.
 - **Time Trial**: one shared fuse instead of per-shelf timers. It starts at
   60 seconds (capped at 90), and every correct word adds 4 seconds plus 1 per
   letter beyond three. There are no hearts: a rule-breaking word or a skipped

@@ -52,6 +52,11 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
         <Toggle checked={settings.reducedMotion} onChange={(v) => engine.updateSettings({ reducedMotion: v })} label="Reduced motion" />
       </div>
       <div className="setting-row">
+        <span>Colour-blind palette</span>
+        <span className="muted small">Blue and orange in place of green and red</span>
+        <Toggle checked={settings.colorblind} onChange={(v) => engine.updateSettings({ colorblind: v })} label="Colour-blind palette" />
+      </div>
+      <div className="setting-row">
         <span>On-screen keyboard</span>
         <div className="segmented" role="radiogroup" aria-label="On-screen keyboard">
           {(['auto', 'always', 'never'] as OnScreenKeyboard[]).map((v) => (
