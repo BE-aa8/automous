@@ -52,6 +52,11 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
         <Toggle checked={settings.reducedMotion} onChange={(v) => engine.updateSettings({ reducedMotion: v })} label="Reduced motion" />
       </div>
       <div className="setting-row">
+        <span>Daily ghost car</span>
+        <span className="muted small">Race your best drive, or in practice your official run</span>
+        <Toggle checked={settings.ghostCar} onChange={(v) => engine.updateSettings({ ghostCar: v })} label="Daily ghost car" />
+      </div>
+      <div className="setting-row">
         <span>Colour-blind palette</span>
         <span className="muted small">Blue and orange in place of green and red</span>
         <Toggle checked={settings.colorblind} onChange={(v) => engine.updateSettings({ colorblind: v })} label="Colour-blind palette" />

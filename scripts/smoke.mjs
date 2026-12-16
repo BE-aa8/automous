@@ -110,7 +110,16 @@ async function dailyFlow(page) {
   await page.click('button:has-text("Quit to menu")');
   await waitPhase(page, 'MAIN_MENU');
   await page.waitForSelector('.mode-btn.daily.done');
-  await page.waitForSelector('button:has-text("Practice")');
+  // Practice races a ghost of the official attempt, on the same shelves.
+  await page.click('.daily button:has-text("Practice")');
+  await waitPhase(page, 'PLAYING');
+  await page.waitForSelector('.ghost-chip:has-text("racing your official run")');
+  await solveCurrent(page);
+  await page.waitForSelector('.ghost-chip:is(.ahead, .behind)');
+  await waitPhase(page, 'PLAYING');
+  await page.keyboard.press('Escape');
+  await page.click('button:has-text("Quit to menu")');
+  await waitPhase(page, 'MAIN_MENU');
 }
 
 async function timeTrialFlow(page) {

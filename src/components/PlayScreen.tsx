@@ -3,6 +3,7 @@ import { TopBar } from './TopBar';
 import { TimerBar } from './TimerBar';
 import { PuzzlePanel } from './PuzzlePanel';
 import { ItemBar } from './ItemBar';
+import { GhostChip } from './GhostChip';
 import { themeForFloor } from '../game/config/floors';
 
 export function PlayScreen() {
@@ -17,7 +18,9 @@ export function PlayScreen() {
       style={{ ['--accent' as string]: inBoss ? '#8a3a4a' : theme.accent, ['--accent-soft' as string]: inBoss ? '#d89aa8' : theme.accentSoft }}
     >
       <TopBar />
-      <div className="play-stage" ref={stageRef} />
+      <div className="play-stage" ref={stageRef}>
+        {!inBoss && <GhostChip />}
+      </div>
       {phase !== 'BOSS_INTRO' && (
         <>
           <TimerBar />

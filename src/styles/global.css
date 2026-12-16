@@ -1966,3 +1966,43 @@ h2 {
     min-height: 24px;
   }
 }
+
+/* Daily ghost car readout */
+.play-stage {
+  position: relative;
+}
+.ghost-chip {
+  position: absolute;
+  left: max(0px, calc(50% - 380px));
+  top: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px 2px 3px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: rgba(251, 245, 230, 0.86);
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.ghost-chip-label {
+  font-family: var(--pixel);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 0 5px;
+  border-radius: 3px;
+  background: var(--ink);
+  color: var(--cream);
+}
+.ghost-chip.ahead .ghost-chip-text {
+  color: var(--green);
+}
+.ghost-chip.behind .ghost-chip-text {
+  color: var(--red);
+}
+.ghost-note {
+  margin: 8px 0 6px;
+}

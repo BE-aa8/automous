@@ -8,6 +8,7 @@ import { buildShareText, shareText } from '../utils/share';
 import { floorDisplayName } from '../game/config/floors';
 import { PixelIcon } from './PixelIcon';
 import { useAnimatedNumber } from './useAnimatedNumber';
+import { ghostVerdict } from '../game/progression/ghost';
 
 export function ResultsScreen({ victory, onRetry }: { victory: boolean; onRetry: () => void }) {
   const engine = useEngine();
@@ -71,6 +72,11 @@ export function ResultsScreen({ victory, onRetry }: { victory: boolean; onRetry:
                   : 'Come back tomorrow for new shelves.'}
             </div>
           </div>
+        )}
+        {run.ghost && (
+          <p className="ghost-note">
+            <span className="ghost-chip-label">Ghost</span> {ghostVerdict(run.ghost, run, victory)}
+          </p>
         )}
         <div className="final-score">
           <div className="label">Final score {records.has('bestScore') && <span className="new-record">PERSONAL BEST!</span>}</div>

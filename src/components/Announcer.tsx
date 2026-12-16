@@ -4,6 +4,7 @@ import { describeConstraint } from '../game/challenges/describe';
 import { floorDisplayName } from '../game/config/floors';
 import { CHALLENGES_PER_FLOOR } from '../game/config/difficulty';
 import { ITEM_INFO } from './items';
+import { ghostStanding } from '../game/progression/ghost';
 
 /**
  * Screen-reader narration. Game moments (a new puzzle, a result, a low
@@ -42,7 +43,13 @@ export function Announcer() {
         case 'success': {
           const b = e.breakdown;
           const fuel = run.lastResult?.kind === 'success' && run.lastResult.fuelMs ? ` Fuse plus ${Math.round(run.lastResult.fuelMs / 1000)} seconds.` : '';
-          if (b) say(`Correct! ${b.word.toUpperCase()}, plus ${b.total} points. Score ${run.score}.${fuel}`);
+          let ghost = '';
+          const standing = run.ghost ? ghostStanding(run.ghost, run) : null;
+          if (standing && 'deltaMs' in standing) {
+            const s = (Math.abs(standing.deltaMs) / 1000).toFixed(1);
+            ghost = ` ${s} seconds ${standing.deltaMs <= 0 ? 'ahead of' : 'behind'} your ghost.`;
+          }
+          if (b) say(`Correct! ${b.word.toUpperCase()}, plus ${b.total} points. Score ${run.score}.${fuel}${ghost}`);
           break;
         }
         case 'timeout':

@@ -17,6 +17,7 @@ import type { GameEvent } from '../progression/gameMachine';
 import type { GameState, Phase } from '../../types/game';
 import type { Settings } from '../../services/storage/storage';
 import { CHALLENGES_PER_FLOOR } from '../config/difficulty';
+import { ghostProgress, runClockMs } from '../progression/ghost';
 
 const LAYERS = [
   { key: 'wall', factor: 0.08 },
@@ -52,6 +53,11 @@ export class LibraryScene extends Phaser.Scene {
   private world!: Phaser.GameObjects.Container;
   private layers = {} as Record<LayerKey, Phaser.GameObjects.TileSprite>;
   private car!: MouseCar;
+  /** Daily Drive ghost: a see-through replay of a recorded run. */
+  private ghost!: MouseCar;
+  private ghostTargetX = -0.3;
+  private ghostShown = false;
+  private ghostStalled = false;
   private owl!: HeadLibrarian;
   private overlay!: Phaser.GameObjects.Rectangle;
   private dust!: Phaser.GameObjects.Particles.ParticleEmitter;
@@ -89,6 +95,10 @@ export class LibraryScene extends Phaser.Scene {
     }
     this.owl = new HeadLibrarian(this, 0, ROAD_Y - 2);
     this.car = new MouseCar(this, 0, ROAD_Y, bus.latest('settings')?.carColor ?? 'red');
+    // One lane back, so the two cars can pass each other.
+    this.ghost = new MouseCar(this, -60, ROAD_Y - 8, bus.latest('settings')?.carColor ?? 'red');
+    this.ghost.setAlpha(0).setVisible(false);
+    this.tintGhost();
 
     const particles = (texture: string, config: Phaser.Types.GameObjects.Particles.ParticleEmitterConfig) =>
       this.add.particles(0, 0, texture, { emitting: false, ...config });
@@ -151,6 +161,7 @@ export class LibraryScene extends Phaser.Scene {
       this.layers.props,
       this.owl,
       this.layers.road,
+      this.ghost,
       this.exhaust,
       this.flames,
       this.car,
@@ -216,7 +227,10 @@ export class LibraryScene extends Phaser.Scene {
   private applySettings(s: Settings) {
     this.settings = s;
     this.car?.setColor(s.carColor);
+    this.ghost?.setColor(s.carColor);
+    this.tintGhost();
     this.car?.setReducedMotion(s.reducedMotion);
+    this.ghost?.setReducedMotion(s.reducedMotion);
     this.owl?.setReducedMotion(s.reducedMotion);
     if (this.dust) this.dust.frequency = s.reducedMotion ? 900 : 260;
   }
@@ -512,6 +526,7 @@ export class LibraryScene extends Phaser.Scene {
     this.car.update(dt);
     this.owl.update(dt);
     if (this.owl.visible) this.owl.x = this.viewW * 0.76;
+    this.updateGhost(dt);
 
     this.exhaust.setPosition(this.car.x - 26, this.car.y - 6);
     this.exhaust.frequency = this.phase === 'GAME_OVER' || this.phase === 'PAUSED' ? -1 : this.speed > 60 ? 90 : 260;
@@ -527,6 +542,65 @@ export class LibraryScene extends Phaser.Scene {
       this.nextPage = now + 6000 + Math.random() * 8000;
       this.driftingPage();
     }
+  }
+
+  /** A pale, spectral blue over every part of the ghost car. */
+  private tintGhost() {
+    const tint = (o: Phaser.GameObjects.GameObject) => {
+      if (o instanceof Phaser.GameObjects.Container) o.list.forEach(tint);
+      else if ('setTint' in o) (o as Phaser.GameObjects.Image).setTint(0xb8dcff);
+    };
+    if (this.ghost) tint(this.ghost);
+  }
+
+  /** Places the ghost car by how far its recorded run had got at the
+   * player's current active time, relative to the player's floor. */
+  private updateGhost(dt: number) {
+    const state = getEngine().getState();
+    const run = state.run;
+    const racing =
+      !!run?.ghost &&
+      !run.inBoss &&
+      state.phase !== 'MAIN_MENU' &&
+      state.phase !== 'GAME_OVER' &&
+      state.phase !== 'VICTORY' &&
+      state.phase !== 'TUTORIAL';
+    const g = this.ghost;
+    if (racing && run?.ghost) {
+      const ghost = run.ghost;
+      const progress = ghostProgress(ghost, runClockMs(run, state.phase));
+      const local = progress - (run.floor - 1) * CHALLENGES_PER_FLOOR;
+      const done = progress >= ghost.splits.length;
+      if (local > CHALLENGES_PER_FLOOR) this.ghostTargetX = 1.15; // a floor ahead: off to the right
+      else if (local < 0) this.ghostTargetX = -0.2; // still on an earlier floor
+      else this.ghostTargetX = 0.16 + (local / CHALLENGES_PER_FLOOR) * 0.6;
+      if (done && ghost.finished) this.ghostTargetX = 1.15; // crossed its finish line
+      const stalled = done && !ghost.finished;
+      if (!this.ghostShown) {
+        this.ghostShown = true;
+        this.ghostStalled = !stalled; // force the mood below
+        g.setVisible(true);
+        g.x = Math.min(this.car.x, this.ghostTargetX * this.viewW);
+      }
+      if (stalled !== this.ghostStalled) {
+        this.ghostStalled = stalled;
+        if (stalled) g.setMood('sad', 'slump', true);
+        else g.setMood('determined');
+      }
+      g.setAlpha(Math.min(0.55, g.alpha + dt / 600));
+    } else if (this.ghostShown) {
+      g.setAlpha(Math.max(0, g.alpha - dt / 400));
+      if (g.alpha <= 0) {
+        this.ghostShown = false;
+        g.setVisible(false);
+      }
+    }
+    if (!g.visible) return;
+    const tx = this.ghostTargetX * this.viewW;
+    const prevX = g.x;
+    g.x += (tx - g.x) * Math.min(1, (dt / 1000) * 2.4);
+    g.speed = this.ghostStalled ? 0 : this.speed + ((g.x - prevX) * 1000) / Math.max(1, dt);
+    g.update(dt);
   }
 
   private driftingPage() {

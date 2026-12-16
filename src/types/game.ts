@@ -54,6 +54,18 @@ export interface TrailEntry {
   floor: number;
   boss: boolean;
   mark: TrailMark;
+  /** Active time spent on the shelf (the ghost car's pace). */
+  ms: number;
+}
+
+/** A recorded Daily Drive raced as a translucent ghost car. */
+export interface GhostData {
+  /** Whose run it is, e.g. "today's official run". */
+  label: string;
+  /** Active ms spent on each shelf, in order. */
+  splits: number[];
+  /** True if that run crossed the finish line; otherwise it stalls after its last split. */
+  finished: boolean;
 }
 
 export interface RunStats {
@@ -72,6 +84,8 @@ export interface RunStats {
 export interface RunState {
   mode: ModeId;
   seed: number;
+  /** The ghost car raced in this run (Daily Drive only), or null. */
+  ghost: GhostData | null;
   /** Daily Drive date (YYYY-MM-DD), or null for other modes. */
   dailyKey: string | null;
   /** A replay that doesn't count towards records (e.g. a second daily attempt). */

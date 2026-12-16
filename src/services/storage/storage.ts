@@ -22,6 +22,8 @@ export interface Settings {
   reducedMotion: boolean;
   /** Blue/orange in place of green/red, for red-green colour blindness. */
   colorblind: boolean;
+  /** Race a ghost car on the Daily Drive. */
+  ghostCar: boolean;
   onScreenKeyboard: OnScreenKeyboard;
   carColor: CarColor;
 }
@@ -35,6 +37,8 @@ export interface DailyResult {
   words: number;
   trail: string;
   hearts: number;
+  /** Active time per shelf in tenths of a second, comma separated ('' if not recorded). */
+  splits: string;
 }
 
 export interface DailyRecords {
@@ -98,6 +102,7 @@ export function defaultSettings(): Settings {
     musicEnabled: true,
     reducedMotion: prefersReduced,
     colorblind: false,
+    ghostCar: true,
     onScreenKeyboard: 'auto',
     carColor: 'red',
   };
@@ -180,6 +185,7 @@ function sanitizeFields(raw: unknown): SaveData {
       musicEnabled: bool(s.musicEnabled, d.settings.musicEnabled),
       reducedMotion: bool(s.reducedMotion, d.settings.reducedMotion),
       colorblind: bool(s.colorblind, d.settings.colorblind),
+      ghostCar: bool(s.ghostCar, d.settings.ghostCar),
       onScreenKeyboard: (['auto', 'always', 'never'] as const).includes(s.onScreenKeyboard as OnScreenKeyboard)
         ? (s.onScreenKeyboard as OnScreenKeyboard)
         : 'auto',
@@ -207,6 +213,7 @@ function sanitizeDaily(raw: unknown): DailyRecords {
         words: num(v.words, 0),
         trail: typeof v.trail === 'string' && TRAIL.test(v.trail) ? v.trail : '',
         hearts: num(v.hearts, 0, 0, 9),
+        splits: typeof v.splits === 'string' && SPLITS.test(v.splits) ? v.splits : '',
       };
     }
   }
@@ -237,6 +244,17 @@ function sanitizeStamps(raw: unknown): Record<string, string> {
     if (STAMP_IDS.includes(id) && typeof when === 'string' && (when === '' || DATE_KEY.test(when))) out[id] = when;
   }
   return out;
+}
+
+/** Up to 64 shelves of up to 9999.9 seconds each. */
+const SPLITS = /^\d{1,5}(,\d{1,5}){0,63}$/;
+
+/** Ghost splits <-> the compact save form: tenths of a second, comma separated. */
+export function encodeSplits(splits: readonly number[]): string {
+  return splits.map((ms) => Math.min(99999, Math.max(1, Math.round(ms / 100)))).join(',');
+}
+export function decodeSplits(text: string): number[] {
+  return text ? text.split(',').map((n) => Number(n) * 100) : [];
 }
 
 const MARK_CHAR: Record<TrailMark, string> = { clean: 'c', solved: 's', missed: 'm' };
@@ -298,7 +316,7 @@ export interface RunSummary {
   /** Practice runs update lifetime totals but never mode records or the daily streak. */
   practice?: boolean;
   dailyKey?: string | null;
-  trail?: { floor: number; mark: TrailMark }[];
+  trail?: { floor: number; mark: TrailMark; ms?: number }[];
   hearts?: number;
   itemsUsed?: number;
   perfectFloors?: number;
@@ -422,6 +440,7 @@ function recordDaily(daily: DailyRecords, run: RunSummary): boolean {
     words: run.words.length,
     trail: encodeTrail(run.trail ?? []),
     hearts: run.hearts ?? 0,
+    splits: encodeSplits((run.trail ?? []).map((t) => t.ms ?? 0)),
   };
   // Keep only the most recent results.
   const keys = Object.keys(daily.results).sort();

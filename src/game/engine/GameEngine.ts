@@ -2,6 +2,7 @@ import type { Dictionary } from '../../services/dictionary/dictionary';
 import type { GameState } from '../../types/game';
 import { initialGameState, isActivePhase, step, type Action, type Effect } from '../progression/gameMachine';
 import type { ModeId } from '../progression/modes';
+import { pickDailyGhost } from '../progression/ghost';
 import { dailySeed, dateKey } from '../../utils/daily';
 import {
   clearSave,
@@ -93,6 +94,7 @@ export class GameEngine {
       showTutorial: this.needsIntro('daily'),
       dailyKey: today,
       practice,
+      ghost: this.save.settings.ghostCar ? pickDailyGhost(this.save.daily, today, practice) : null,
     });
   }
 

@@ -83,6 +83,13 @@ tiles and an on-screen keyboard (configurable in Settings).
   practice. Consecutive days build a streak, and Share copies a spoiler-free grid
   (🟩 first try, 🟨 solved with a bump or hint, 🟥 missed).
   With the colour-blind palette on (Settings), the grid shares as 🟦 ⬜ 🟧.
+  A see-through **ghost car** races alongside: on a practice replay it is your
+  official run from that day, on the very same shelves; on the official drive
+  it is the pace of your fastest finished Daily. Both cars run on active time
+  (pauses and result cards don't count), a chip over the road shows how far
+  ahead or behind you are after each shelf, and the results screen sums up the
+  race. Each shelf's time is saved with the day's result (`src/game/progression/ghost.ts`).
+  It can be turned off in Settings.
 - **Time Trial**: one shared fuse instead of per-shelf timers. It starts at
   60 seconds (capped at 90), and every correct word adds 4 seconds plus 1 per
   letter beyond three. There are no hearts: a rule-breaking word or a skipped

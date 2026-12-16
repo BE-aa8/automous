@@ -1,5 +1,5 @@
 import type { Dictionary } from '../../services/dictionary/dictionary';
-import type { ChallengeResult, FeedbackTone, FloorSummary, GameState, ItemId, Phase, RunState, TrailMark } from '../../types/game';
+import type { ChallengeResult, FeedbackTone, FloorSummary, GameState, GhostData, ItemId, Phase, RunState, TrailMark } from '../../types/game';
 import { ITEM_IDS } from '../../types/game';
 import type { Challenge } from '../../types/challenge';
 import { createRng, type Rng } from '../../utils/rng';
@@ -24,6 +24,7 @@ export type Action =
       showTutorial: boolean;
       dailyKey?: string | null;
       practice?: boolean;
+      ghost?: GhostData | null;
     }
   | { type: 'DISMISS_TUTORIAL' }
   | { type: 'TICK'; dtMs: number }
@@ -143,7 +144,11 @@ function reduce(
 
   switch (action.type) {
     case 'START_RUN': {
-      const newRun = createRun(action.mode, action.seed, { dailyKey: action.dailyKey ?? null, practice: action.practice ?? false });
+      const newRun = createRun(action.mode, action.seed, {
+        dailyKey: action.dailyKey ?? null,
+        practice: action.practice ?? false,
+        ghost: action.ghost ?? null,
+      });
       startChallenge(newRun, ctx);
       emit({ name: 'runStart' });
       emit({ name: 'floorEnter', floor: 1 });
@@ -326,11 +331,12 @@ function reduce(
 export function createRun(
   mode: ModeId,
   seed: number,
-  opts: { dailyKey?: string | null; practice?: boolean } = {},
+  opts: { dailyKey?: string | null; practice?: boolean; ghost?: GhostData | null } = {},
 ): RunState {
   return {
     mode,
     seed,
+    ghost: opts.ghost ?? null,
     dailyKey: opts.dailyKey ?? null,
     practice: opts.practice ?? false,
     rngState: seed,
@@ -444,7 +450,7 @@ function breakCombo(r: RunState, emit: (e: GameEvent) => void) {
 }
 
 function addTrail(r: RunState, mark: TrailMark) {
-  r.stats = { ...r.stats, trail: [...r.stats.trail, { floor: r.floor, boss: r.inBoss, mark }] };
+  r.stats = { ...r.stats, trail: [...r.stats.trail, { floor: r.floor, boss: r.inBoss, mark, ms: r.elapsedMs }] };
 }
 
 /** Time Trial: the shared fuse has burned out, which ends the run. */
