@@ -1,49 +1,30 @@
 import { bus } from '../engine/bus';
 import type { GameEvent } from '../progression/gameMachine';
 import type { Settings } from '../../services/storage/storage';
+import { MusicSequencer, makeNoiseBuffer, midiHz } from './music/sequencer';
+import { BOSS_THEME, MENU_THEME, floorTheme, type MusicTheme } from './music/themes';
 
 /**
  * All of Automous' audio is synthesised at runtime with the Web Audio API:
- * a gentle lo-fi loop (soft keys, bass, brushed drums, vinyl crackle), a quiet
- * engine hum and short sound effects. No audio files, nothing to license.
+ * a tune for every floor (see music/themes.ts), a quiet engine hum and short
+ * sound effects. No audio files, nothing to license.
  */
 
 type Mood = 'menu' | 'floor' | 'boss' | 'victory' | 'silent';
-
-// Chord progressions (MIDI notes). Warm 7th chords for that cozy feel.
-const PROGRESSIONS: Record<'calm' | 'boss', number[][]> = {
-  calm: [
-    [53, 57, 60, 64], // Fmaj7
-    [52, 55, 59, 62], // Em7
-    [50, 53, 57, 60], // Dm7
-    [48, 52, 55, 59], // Cmaj7
-  ],
-  boss: [
-    [45, 48, 52, 55], // Am7
-    [41, 45, 48, 52], // Fmaj7
-    [43, 47, 50, 53], // G7
-    [40, 44, 47, 50], // E7
-  ],
-};
-
-const midiHz = (m: number) => 440 * Math.pow(2, (m - 69) / 12);
 
 export class AudioManager {
   private ctx: AudioContext | null = null;
   private master!: GainNode;
   private sfxBus!: GainNode;
   private musicBus!: GainNode;
-  private musicFilter!: BiquadFilterNode;
   private noiseBuffer!: AudioBuffer;
+  private music: MusicSequencer | null = null;
   private settings: Settings | null = null;
   private mood: Mood = 'silent';
   private floor = 1;
-  private nextBeatTime = 0;
-  private beat = 0;
   private schedulerId: ReturnType<typeof setInterval> | null = null;
   private engineOsc: OscillatorNode | null = null;
   private engineGain: GainNode | null = null;
-  private crackle: AudioBufferSourceNode | null = null;
   private unsubscribers: (() => void)[] = [];
 
   constructor() {
@@ -65,7 +46,7 @@ export class AudioManager {
       this.build();
     }
     if (this.ctx.state === 'suspended') void this.ctx.resume();
-    if (this.mood === 'silent') this.setMood('menu');
+    this.setMood(this.mood === 'silent' ? 'menu' : this.mood);
   }
 
   destroy(): void {
@@ -85,17 +66,10 @@ export class AudioManager {
     comp.connect(this.master);
     this.sfxBus = ctx.createGain();
     this.sfxBus.connect(comp);
-    this.musicFilter = ctx.createBiquadFilter();
-    this.musicFilter.type = 'lowpass';
-    this.musicFilter.frequency.value = 2200;
-    this.musicFilter.connect(comp);
     this.musicBus = ctx.createGain();
-    this.musicBus.connect(this.musicFilter);
-
-    const len = ctx.sampleRate * 2;
-    this.noiseBuffer = ctx.createBuffer(1, len, ctx.sampleRate);
-    const data = this.noiseBuffer.getChannelData(0);
-    for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+    this.musicBus.connect(comp);
+    this.noiseBuffer = makeNoiseBuffer(ctx);
+    this.music = new MusicSequencer(ctx, this.musicBus, this.noiseBuffer);
 
     this.applySettings(this.settings ?? bus.latest('settings')!);
     this.schedulerId = setInterval(() => this.schedule(), 50);
@@ -110,106 +84,35 @@ export class AudioManager {
   }
 
   private setMood(mood: Mood) {
-    if (this.mood === mood) return;
     this.mood = mood;
-    if (!this.ctx) return;
-    this.nextBeatTime = this.ctx.currentTime + 0.1;
-    this.beat = 0;
-    this.setEngine(mood === 'floor' || mood === 'boss');
-    this.setCrackle(mood !== 'silent');
+    if (this.ctx) this.setEngine(mood === 'floor' || mood === 'boss');
+    this.updateMusic();
   }
 
   // ---------------------------------------------------------------- music
-  private tempo() {
-    if (this.mood === 'boss') return 92;
-    if (this.mood === 'menu') return 74;
-    return 76 + Math.min(10, (this.floor - 1) * 2);
+  /** The tune for the current mood and floor, or null for silence. */
+  private theme(): MusicTheme | null {
+    switch (this.mood) {
+      case 'menu':
+        return MENU_THEME;
+      case 'floor':
+        return floorTheme(this.floor);
+      case 'boss':
+        return BOSS_THEME;
+      default:
+        return null;
+    }
+  }
+
+  private updateMusic() {
+    if (!this.music) return;
+    const theme = this.theme();
+    if (theme) this.music.play(theme);
+    else this.music.stop();
   }
 
   private schedule() {
-    const ctx = this.ctx;
-    if (!ctx || this.mood === 'silent' || this.mood === 'victory') return;
-    const eighth = 60 / this.tempo() / 2;
-    while (this.nextBeatTime < ctx.currentTime + 0.25) {
-      this.playBeat(this.beat, this.nextBeatTime, eighth);
-      // Lazy swing on off-beats.
-      this.nextBeatTime += this.beat % 2 === 0 ? eighth * 1.16 : eighth * 0.84;
-      this.beat = (this.beat + 1) % 64;
-    }
-  }
-
-  private playBeat(beat: number, t: number, eighth: number) {
-    const prog = PROGRESSIONS[this.mood === 'boss' ? 'boss' : 'calm'];
-    const bar = Math.floor(beat / 8) % prog.length;
-    const chord = prog[bar];
-    const pos = beat % 8;
-    const transpose = this.mood === 'floor' ? [0, 2, -3, 5, 0][(this.floor - 1) % 5] : 0;
-
-    if (pos === 0) {
-      chord.forEach((n, i) => this.keys(midiHz(n + transpose + 12), t + i * 0.012, eighth * 7.5, 0.05));
-      this.bass(midiHz(chord[0] + transpose - 12), t, eighth * 3);
-    }
-    if (pos === 4) this.bass(midiHz(chord[0] + transpose - 12 + (bar % 2 ? 7 : 0)), t, eighth * 2.5);
-    // A wandering, sparse melody from the chord tones.
-    if ((pos === 3 || pos === 6) && Math.random() < 0.55) {
-      const note = chord[Math.floor(Math.random() * chord.length)] + transpose + 24;
-      this.keys(midiHz(note), t, eighth * 2, 0.035);
-    }
-    // Drums: soft kick, brushed snare, hats.
-    if (pos === 0 || (pos === 5 && Math.random() < 0.5)) this.kick(t);
-    if (pos === 2 || pos === 6) this.snare(t);
-    if (this.mood !== 'menu' || pos % 2 === 0) this.hat(t, pos % 2 ? 0.012 : 0.02);
-  }
-
-  private keys(freq: number, t: number, dur: number, vol: number) {
-    const ctx = this.ctx!;
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(vol, t + 0.02);
-    g.gain.exponentialRampToValueAtTime(vol * 0.35, t + 0.4);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    g.connect(this.musicBus);
-    for (const [type, mult, v] of [
-      ['triangle', 1, 1],
-      ['sine', 2, 0.25],
-    ] as const) {
-      const o = ctx.createOscillator();
-      o.type = type;
-      o.frequency.value = freq * mult;
-      o.detune.value = (Math.random() - 0.5) * 8; // tape wobble
-      const og = ctx.createGain();
-      og.gain.value = v;
-      o.connect(og).connect(g);
-      o.start(t);
-      o.stop(t + dur + 0.05);
-    }
-  }
-
-  private bass(freq: number, t: number, dur: number) {
-    const ctx = this.ctx!;
-    const o = ctx.createOscillator();
-    o.type = 'sine';
-    o.frequency.value = freq;
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(0.16, t + 0.03);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g).connect(this.musicBus);
-    o.start(t);
-    o.stop(t + dur + 0.05);
-  }
-
-  private kick(t: number) {
-    const ctx = this.ctx!;
-    const o = ctx.createOscillator();
-    o.frequency.setValueAtTime(110, t);
-    o.frequency.exponentialRampToValueAtTime(42, t + 0.12);
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.22, t);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.25);
-    o.connect(g).connect(this.musicBus);
-    o.start(t);
-    o.stop(t + 0.3);
+    if (this.ctx && this.music) this.music.scheduleUntil(this.ctx.currentTime + 0.25);
   }
 
   private noise(t: number, dur: number, vol: number, filterType: BiquadFilterType, freq: number, dest: AudioNode, q = 0.8) {
@@ -227,34 +130,6 @@ export class AudioManager {
     src.start(t, Math.random());
     src.stop(t + dur + 0.02);
     return { src, f, g };
-  }
-
-  private snare(t: number) {
-    this.noise(t, 0.18, 0.07, 'bandpass', 1800, this.musicBus);
-  }
-
-  private hat(t: number, vol: number) {
-    this.noise(t, 0.05, vol, 'highpass', 7000, this.musicBus);
-  }
-
-  private setCrackle(on: boolean) {
-    const ctx = this.ctx!;
-    if (on && !this.crackle) {
-      const src = ctx.createBufferSource();
-      src.buffer = this.noiseBuffer;
-      src.loop = true;
-      const f = ctx.createBiquadFilter();
-      f.type = 'highpass';
-      f.frequency.value = 3500;
-      const g = ctx.createGain();
-      g.gain.value = 0.006;
-      src.connect(f).connect(g).connect(this.musicBus);
-      src.start();
-      this.crackle = src;
-    } else if (!on && this.crackle) {
-      this.crackle.stop();
-      this.crackle = null;
-    }
   }
 
   private setEngine(on: boolean) {
@@ -344,7 +219,7 @@ export class AudioManager {
         break;
       case 'floorEnter':
         this.floor = e.floor ?? this.floor;
-        this.setMood('floor');
+        this.setMood('floor'); // a new floor brings its own tune
         this.rev(2.2, 0.8);
         break;
       case 'type':

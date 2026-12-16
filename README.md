@@ -118,6 +118,25 @@ words that start with it. The results screen lists each run's new words, and
 two stamps reward collecting (100 words; 20 different first letters). Logic
 lives in `src/services/storage/journal.ts`; it keeps up to 5,000 words.
 
+### Music
+
+Every floor has its own tune, synthesised live (no audio files):
+
+| Floor | Tune | Feel |
+| --- | --- | --- |
+| 1 Children's Corner | Crayon Roads | bouncy music box and marimba in C, claps and shaker |
+| 2 The Reading Room | Green Lamps | the cozy lo-fi loop: soft keys, brushes, vinyl crackle |
+| 3 The Reference Wing | Ladders & Globes | harpsichord arpeggios and flute in D minor, straight time |
+| 4 The Forbidden Archives | Chained Books | slow bells and a dark pad in A minor, long echo |
+| 5 The Infinite Stacks | Where Shelves Meet Stars | dreamy pads, starry music box, a floaty flute |
+| Head Librarian | Overdue! | driving organ, saw bass and stabs |
+| Main menu | Library Hours | quiet keys |
+
+A new floor's tune takes over on the next beat. Endless floors cycle the five
+tunes, a little faster each lap. The tunes are plain data in
+`src/game/systems/music/themes.ts` (chords, a melody in note names, 16-step drum
+patterns), played by `music/sequencer.ts`.
+
 ## Architecture
 
 ```
@@ -134,7 +153,7 @@ src/
     scenes/       Phaser LibraryScene: world, parallax, particles, reactions
     entities/     MouseCar, HeadLibrarian (layered procedural sprites)
     art/          Procedural pixel-art generators (characters, environments)
-    systems/      WebAudio music and sound effects (all synthesised)
+    systems/      WebAudio sound effects; music/ holds the per-floor tunes and sequencer
   services/
     dictionary/   Word lists, normalisation, lookup
     validation/   validateAnswer: not a word / rule broken / valid
